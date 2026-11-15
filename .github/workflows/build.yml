@@ -15,9 +15,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build APK
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
           python3 tools/build_web.py
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
