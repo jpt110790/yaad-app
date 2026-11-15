@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c6ff3d">
+<title>Yaad — Quick Notes & Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff8ec; --surface:#ffffff; --surface2:#f3ecff; --text:#0d0d0d; --muted:#5d5866; --line:#0d0d0d;
+  --accent:#ff4fb8; --accent2:#c6ff3d; --accent3:#7b5cff; --accent-ink:#0d0d0d; --ok:#00c26e; --warn:#ff8a00; --danger:#ff3b3b;
+  --bw:2.5px; --hs:4px 4px 0 var(--line); --hs-sm:3px 3px 0 var(--line);
+  --r:20px;
+  --c-none:#ffffff; --c-red:#ff9e8f; --c-orange:#ffc078; --c-yellow:#fff27a; --c-green:#c6ff3d; --c-teal:#8ff5d2; --c-blue:#9fdcff; --c-purple:#c9b6ff; --c-pink:#ffb3e1; --c-gray:#e7e3dc;
+  --dot:rgba(13,13,13,.09);
+}
+[data-theme="dark"]{
+  --bg:#0f0d17; --surface:#1b1826; --surface2:#262137; --text:#f6f2ff; --muted:#a59fb8; --line:#f6f2ff;
+  --hs:4px 4px 0 #000; --hs-sm:3px 3px 0 #000;
+  --c-none:#1b1826; --c-red:#ff6b5b; --c-orange:#ff9f3d; --c-yellow:#ffe94a; --c-green:#b4f22a; --c-teal:#3fe0b0; --c-blue:#4fbaff; --c-purple:#9f85ff; --c-pink:#ff6fc8; --c-gray:#4a4558;
+  --dot:rgba(255,255,255,.06);
+}
+[data-theme="dark"] .card:not([style*="c-none"]){color:#0d0d0d}
+[data-theme="dark"] .card:not([style*="c-none"]) .tag{color:#0d0d0d;opacity:.7}
+[data-theme="dark"] .card,[data-theme="dark"] .chip,[data-theme="dark"] .iconbtn,[data-theme="dark"] .search,[data-theme="dark"] .typebtn,[data-theme="dark"] .btn,[data-theme="dark"] .sheet,[data-theme="dark"] .banner,[data-theme="dark"] .fab,[data-theme="dark"] .sw,[data-theme="dark"] .in,[data-theme="dark"] .sortsel{border-color:#000}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Space Grotesk",system-ui,sans-serif;font-size:15px}
+body{background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:18px 18px;min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 14px 8px;border-bottom:var(--bw) solid var(--line)}
+.toprow{display:flex;align-items:center;gap:8px}
+.brand{font-family:"Unbounded",sans-serif;font-weight:900;font-size:30px;letter-spacing:-1.5px;flex:1;display:flex;align-items:center;gap:6px;line-height:1}
+.brand .logo{background:var(--accent2);border:var(--bw) solid var(--line);box-shadow:var(--hs-sm);border-radius:14px;padding:4px 10px 6px;transform:rotate(-3deg);color:#0d0d0d}
+.brand .spark{font-size:18px;color:var(--accent);animation:spin 6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hey{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:8px}
+.hey b{color:var(--text)}
+.iconbtn{width:42px;height:42px;border-radius:14px;border:var(--bw) solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:18px;box-shadow:var(--hs-sm);transition:transform .08s,box-shadow .08s}
+.iconbtn:active,.btn:active,.chip:active,.typebtn:active,.fab:active,.card:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--line)!important}
+.search{margin-top:10px;display:flex;align-items:center;gap:8px;background:var(--surface);border:var(--bw) solid var(--line);border-radius:16px;padding:0 12px;height:50px;box-shadow:var(--hs)}
+.search input{border:0;outline:0;background:transparent;flex:1;height:100%;font-weight:500}
+.search input::placeholder{color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 4px 6px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:var(--bw) solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:var(--hs-sm)}
+.chip.on{background:var(--accent);color:#0d0d0d}
+.chip .n{font-weight:700;margin-left:5px;background:var(--text);color:var(--bg);border-radius:999px;padding:0 6px;font-size:11px}
+.chip.on .n{background:#0d0d0d;color:#fff}
+.colorfilter{display:flex;gap:8px;padding:6px 4px 4px 0;overflow-x:auto;scrollbar-width:none}
+.sw{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:var(--bw) solid var(--line);display:grid;place-items:center;font-size:12px;color:#0d0d0d}
+.sw.on{outline:3px solid var(--accent);outline-offset:2px}
+main{padding:6px 14px 130px}
+.banner{border-radius:18px;padding:12px 14px;margin:12px 0;font-size:13.5px;display:flex;gap:10px;align-items:center;border:var(--bw) solid var(--line);box-shadow:var(--hs)}
+.banner.info{background:var(--c-yellow);color:#0d0d0d}
+.banner.due{background:var(--accent);color:#0d0d0d;animation:wiggle 2.5s ease-in-out infinite}
+@keyframes wiggle{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-1deg)}96%{transform:rotate(1deg)}}
+.banner b{display:block;margin-bottom:2px;font-family:"Unbounded",sans-serif;font-size:13px}
+.banner > div{flex:1}
+.sectionlabel{font-family:"Unbounded",sans-serif;font-size:12px;font-weight:800;letter-spacing:.02em;text-transform:lowercase;margin:18px 2px 10px;display:inline-block;background:var(--text);color:var(--bg);padding:4px 10px;border-radius:8px;transform:rotate(-1.5deg)}
+.grid{columns:2;column-gap:12px}
+@media(min-width:720px){.grid{columns:3}} @media(min-width:1050px){.grid{columns:4}}
+.card{break-inside:avoid;margin:0 0 14px;border-radius:var(--r);padding:13px 13px 11px;border:var(--bw) solid var(--line);box-shadow:var(--hs);position:relative;cursor:pointer;overflow:hidden;transition:transform .12s,box-shadow .12s}
+@media(hover:hover){.card:hover{transform:translate(-2px,-2px) rotate(-.4deg);box-shadow:6px 6px 0 var(--line)}}
+.card h3{margin:0 0 5px;font-family:"Unbounded",sans-serif;font-size:14.5px;font-weight:700;line-height:1.3;padding-right:24px;word-break:break-word;letter-spacing:-.2px}
+.card .body{font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:9.5em;overflow:hidden;font-weight:500}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff;color:#0d0d0d;border:2px solid #0d0d0d}
+.banner .btn{background:#fff;color:#0d0d0d;border-color:#0d0d0d}
+[data-theme="dark"] .card[style*="c-none"] .badge{background:var(--surface2);color:var(--text);border-color:var(--line)}
+.badge.overdue{background:var(--danger);color:#fff}
+.badge.today{background:var(--accent2);color:#0d0d0d}
+.tag{font-size:11.5px;font-weight:700;color:var(--muted)}
+.pinmark{position:absolute;top:8px;right:8px;font-size:15px;transform:rotate(20deg)}
+.card img.thumb{width:calc(100% + 26px);margin:-13px -13px 10px;display:block;max-height:160px;object-fit:cover;border-bottom:var(--bw) solid var(--line)}
+.card .loc{font-size:13.5px;margin-top:2px;font-weight:500}
+.card .loc b{font-weight:800}
+.check{display:flex;gap:6px;font-size:13px;line-height:1.45;font-weight:500}
+.check.done{text-decoration:line-through;opacity:.55}
+mark{background:var(--accent2);color:#000;border-radius:4px;padding:0 2px;box-shadow:0 0 0 1.5px #000}
+.empty{text-align:center;color:var(--muted);padding:56px 20px;font-weight:600}
+.empty .big{font-size:54px;margin-bottom:10px;display:inline-block;animation:float 3s ease-in-out infinite}
+.empty .h{font-family:"Unbounded",sans-serif;color:var(--text);font-size:18px;margin-bottom:6px}
+@keyframes float{50%{transform:translateY(-8px) rotate(6deg)}}
+.fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));height:62px;padding:0 22px 0 18px;border-radius:22px;border:var(--bw) solid var(--line);background:var(--accent2);color:#0d0d0d;font-family:"Unbounded",sans-serif;font-weight:800;font-size:16px;box-shadow:5px 5px 0 var(--line);z-index:30;display:flex;align-items:center;gap:8px}
+.fab span{font-size:28px;line-height:1;margin-top:-3px}
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(15,13,23,.55);backdrop-filter:blur(3px);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:26px 26px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .22s cubic-bezier(.2,1.3,.4,1);border:var(--bw) solid var(--line);border-bottom:0}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:26px;border-bottom:var(--bw) solid var(--line);box-shadow:8px 8px 0 #000}}
+@keyframes up{from{transform:translateY(40px);opacity:.3}to{transform:none;opacity:1}}
+.sheethead{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sheethead h2{flex:1;margin:0;font-family:"Unbounded",sans-serif;font-size:18px;font-weight:800;letter-spacing:-.4px}
+.typegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.typebtn{border:var(--bw) solid var(--line);border-radius:20px;padding:14px;text-align:left;box-shadow:var(--hs);color:#0d0d0d;transition:transform .1s}
+.typebtn:nth-child(odd){transform:rotate(-1deg)} .typebtn:nth-child(even){transform:rotate(1deg)}
+.typebtn .e{font-size:28px;display:inline-block}
+.typebtn b{display:block;margin-top:6px;font-family:"Unbounded",sans-serif;font-size:14px}
+.typebtn small{font-size:12px;font-weight:600;opacity:.75}
+label.f{display:block;font-size:12px;font-weight:800;color:var(--text);margin:14px 0 6px;text-transform:lowercase;letter-spacing:.02em}
+label.f::before{content:"✦ ";color:var(--accent)}
+.in{width:100%;border:var(--bw) solid var(--line);background:var(--bg);border-radius:14px;padding:11px 12px;outline:none;font-weight:500}
+.in:focus{box-shadow:var(--hs-sm);background:var(--surface)}
+textarea.in{min-height:140px;resize:vertical;line-height:1.5}
+.titlein{font-family:"Unbounded",sans-serif;font-size:20px;font-weight:800;border:0;background:transparent;padding:4px 0;width:100%;outline:none;letter-spacing:-.4px}
+.titlein::placeholder{color:var(--muted);opacity:.6}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{min-width:0}
+.btn{border:var(--bw) solid var(--line);border-radius:14px;padding:11px 16px;font-weight:800;background:var(--surface);box-shadow:var(--hs-sm);transition:transform .08s,box-shadow .08s}
+.btn.primary{background:var(--accent);color:#0d0d0d;font-family:"Unbounded",sans-serif;font-size:14px}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.ghost{background:var(--surface)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:11px}
+.swatches{display:flex;flex-wrap:wrap;gap:9px}
+.swatches .sw{width:34px;height:34px}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:2px dashed var(--line);font-weight:700}
+.toggle span small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.switch{width:52px;height:30px;border-radius:999px;background:var(--surface2);position:relative;border:var(--bw) solid var(--line);flex:0 0 auto}
+.switch::after{content:"";position:absolute;top:2px;left:3px;width:21px;height:21px;border-radius:50%;background:var(--line);transition:.15s}
+.switch.on{background:var(--accent2)} .switch.on::after{left:23px;background:#0d0d0d}
+.footbar{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:-18px;background:var(--surface);padding:12px 0 6px}
+.footbar .btn.primary{flex:1}
+.cl-item{display:flex;gap:8px;align-items:center;margin-bottom:7px}
+.cl-item input[type=text]{flex:1}
+.cl-item input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.pwbox{display:flex;gap:6px}
+.pwbox .in{font-family:ui-monospace,monospace}
+.strength{height:10px;border-radius:6px;margin-top:8px;background:var(--surface2);overflow:hidden;border:2px solid var(--line)}
+.strength i{display:block;height:100%;transition:.25s}
+.strlabel{font-size:12px;font-weight:700;margin-top:4px}
+.photo{width:100%;border-radius:16px;max-height:260px;object-fit:cover;margin-top:8px;border:var(--bw) solid var(--line)}
+.menu a,.menu button.mi{display:flex;width:100%;gap:12px;align-items:center;padding:14px 6px;border:0;background:none;border-bottom:2px dashed var(--line);text-align:left;font-weight:700;text-decoration:none;color:var(--text)}
+.menu .mi small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:var(--accent3);color:#fff;padding:11px 16px;border-radius:16px;z-index:60;font-size:14px;font-weight:700;display:flex;gap:14px;align-items:center;border:var(--bw) solid #0d0d0d;box-shadow:4px 4px 0 #0d0d0d;max-width:92vw;animation:pop .25s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.toast button{background:var(--accent2);border:2px solid #0d0d0d;border-radius:10px;padding:3px 9px;color:#0d0d0d;font-weight:800}
+.pinpad{display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 0}
+.pinpad .in{text-align:center;font-size:24px;letter-spacing:.35em;max-width:260px;font-weight:800}
+.pinpad .lock{font-size:56px;animation:float 3s ease-in-out infinite}
+.err{color:var(--danger);font-size:13px;font-weight:700;min-height:18px}
+.syncdot{width:10px;height:10px;border-radius:50%;background:var(--muted);display:inline-block;border:2px solid var(--line)}
+.syncdot.ok{background:var(--ok)} .syncdot.local{background:var(--warn)}
+.sortsel{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:5px 8px;font-size:12.5px;font-weight:700}
+.listhead{display:flex;align-items:center;justify-content:space-between}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.confetti{position:fixed;pointer-events:none;z-index:70;font-size:20px;animation:fly 900ms ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.mic{display:none;width:40px;height:40px;border-radius:13px;border:var(--bw) solid var(--line);background:var(--c-pink);color:#0d0d0d;font-size:18px;place-items:center;box-shadow:var(--hs-sm);flex:0 0 auto;padding:0}
+body.has-dict .mic{display:grid}
+.mic.live{background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,79,184,.25),var(--hs-sm)}}
+.search .mic{width:34px;height:34px;border-radius:11px;box-shadow:none;border-width:2px;font-size:15px}
+.fieldwrap{position:relative}
+.fieldwrap.multi textarea{padding-bottom:54px}
+.fieldwrap.multi .mic{position:absolute;right:8px;bottom:10px}
+.fieldwrap.single{display:flex;gap:8px;align-items:center}
+.partial{font-size:13px;font-weight:600;margin-top:6px;padding:7px 10px;border-radius:12px;background:var(--c-yellow);color:#0d0d0d;border:2px solid #0d0d0d}
+.partial i{opacity:.75}
+.typebtn.voice{grid-column:1/-1;background:var(--accent)!important;display:flex;align-items:center;gap:12px;transform:rotate(-.5deg)}
+.typebtn.voice b{margin-top:0}
+
+/* ===== CLASSIC STYLE ===== */
+html[data-style="classic"]{
+  --bg:#f6f4ef; --surface:#ffffff; --surface2:#efece5; --text:#1c1b19; --muted:#6c675e; --line:#e2ddd2;
+  --accent:#e85d2f; --accent2:#e85d2f; --accent3:#1c1b19; --bw:1px;
+  --hs:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06); --hs-sm:0 1px 2px rgba(0,0,0,.08);
+  --r:16px; --dot:transparent;
+  --c-none:#ffffff; --c-red:#fbd5cf; --c-orange:#fde0bf; --c-yellow:#fbf0b3; --c-green:#d3f0d6; --c-teal:#c9ece8; --c-blue:#d3e3fb; --c-purple:#e5d8f8; --c-pink:#f9d6e8; --c-gray:#e4e1db;
+}
+html[data-style="classic"][data-theme="dark"]{
+  --bg:#121212; --surface:#1d1d1f; --surface2:#2a2a2d; --text:#f1efe9; --muted:#a19c92; --line:#34343a;
+  --hs:0 1px 2px rgba(0,0,0,.4); --hs-sm:0 1px 2px rgba(0,0,0,.4);
+  --c-none:#1d1d1f; --c-red:#5b2a25; --c-orange:#5a3a1c; --c-yellow:#544a1a; --c-green:#24452b; --c-teal:#1e4441; --c-blue:#233853; --c-purple:#3a2d55; --c-pink:#552840; --c-gray:#38363a;
+}
+[data-style="classic"] body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background-image:none}
+[data-style="classic"] header{border-bottom:0}
+[data-style="classic"] .brand{font-family:"Plus Jakarta Sans",sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;gap:8px}
+[data-style="classic"] .brand .logo{background:none;border:0;box-shadow:none;padding:0;transform:none;color:var(--text);text-transform:capitalize}
+[data-style="classic"] .brand .logo::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--accent);transform:rotate(45deg);margin-right:9px;vertical-align:3px}
+[data-style="classic"] .brand .spark{display:none}
+[data-style="classic"] .iconbtn,[data-style="classic"] .chip,[data-style="classic"] .sw,[data-style="classic"] .in,[data-style="classic"] .sortsel{border-color:var(--line)!important}
+[data-style="classic"] .chip{font-weight:600}
+[data-style="classic"] .chip.on{background:var(--text);color:var(--bg);border-color:var(--text)!important}
+[data-style="classic"] .chip .n{background:none;color:inherit;opacity:.6;padding:0;font-weight:500}
+[data-style="classic"] .chip.on .n{background:none;color:inherit}
+[data-style="classic"] .sw.on{outline:2.5px solid var(--text)}
+[data-style="classic"] .iconbtn:active,[data-style="classic"] .btn:active,[data-style="classic"] .chip:active,[data-style="classic"] .typebtn:active,[data-style="classic"] .fab:active,[data-style="classic"] .card:active{transform:scale(.97)}
+[data-style="classic"] .banner{border:0;box-shadow:none;animation:none}
+[data-style="classic"] .banner.info{background:var(--surface2);color:var(--text)}
+[data-style="classic"] .banner.due{background:#fff1e8;border:1px solid #f6c7a8;color:#7a2e0b}
+[data-style="classic"][data-theme="dark"] .banner.due{background:#3b2216;border-color:#6b3a20;color:#ffd2b8}
+[data-style="classic"] .banner b{font-family:inherit;font-size:14px}
+[data-style="classic"] .banner .btn{background:var(--surface);color:var(--text);border-color:var(--line)}
+[data-style="classic"] .sectionlabel{font-family:inherit;background:none;color:var(--muted);transform:none;padding:0;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+[data-style="classic"] .card{border-color:var(--line);color:var(--text)!important}
+@media(hover:hover){[data-style="classic"] .card:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,.1)}}
+[data-style="classic"] .card h3,[data-style="classic"] .sheethead h2,[data-style="classic"] .titlein,[data-style="classic"] .typebtn b,[data-style="classic"] .empty .h,[data-style="classic"] .fab,[data-style="classic"] .btn.primary{font-family:"Plus Jakarta Sans",sans-serif}
+[data-style="classic"] .card h3{font-size:15px}
+[data-style="classic"] .card .tag{color:var(--muted)!important}
+[data-style="classic"] .badge{background:rgba(0,0,0,.07);color:inherit;border:0}
+[data-style="classic"][data-theme="dark"] .badge{background:rgba(255,255,255,.1)!important;color:var(--text)!important;border:0!important}
+[data-style="classic"] .badge.overdue{background:var(--danger)!important;color:#fff!important}
+[data-style="classic"] .badge.today{background:#c7581f!important;color:#fff!important}
+[data-style="classic"] .card img.thumb{border-bottom:0}
+[data-style="classic"] mark{background:#ffe066;box-shadow:none}
+[data-style="classic"] .empty .big{animation:none}
+[data-style="classic"] .fab{width:60px;height:60px;padding:0;justify-content:center;border:0;border-radius:20px;background:var(--accent);color:#fff;box-shadow:0 8px 24px rgba(232,93,47,.45)}
+[data-style="classic"] .fab .fabtxt{display:none}
+[data-style="classic"] .fab span{font-size:30px}
+[data-style="classic"] .sheet{border:0;box-shadow:none}
+[data-style="classic"] .scrim{backdrop-filter:none}
+[data-style="classic"] .typebtn{background:var(--surface2)!important;color:var(--text);transform:none!important;border-color:var(--line);box-shadow:none}
+[data-style="classic"] .typebtn.voice{background:var(--accent)!important;color:#fff;border-color:var(--accent)}
+[data-style="classic"] label.f{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+[data-style="classic"] label.f::before{content:none}
+[data-style="classic"] .in:focus{border-color:var(--accent);box-shadow:none}
+[data-style="classic"] .btn{border:0;box-shadow:none;background:var(--surface2);font-weight:700}
+[data-style="classic"] .btn.primary{background:var(--accent);color:#fff;font-size:15px}
+[data-style="classic"] .btn.ghost{background:transparent;border:1px solid var(--line)}
+[data-style="classic"] .btn.danger{background:var(--danger)}
+[data-style="classic"] .toggle,[data-style="classic"] .menu a,[data-style="classic"] .menu button.mi{border-bottom:1px solid var(--line)}
+[data-style="classic"] .switch{border:0;background:var(--line);height:28px;width:46px}
+[data-style="classic"] .switch::after{background:#fff;top:3px}
+[data-style="classic"] .switch.on{background:var(--accent)} [data-style="classic"] .switch.on::after{left:21px;background:#fff}
+[data-style="classic"] .strength{border:0;height:6px}
+[data-style="classic"] .photo{border:0}
+[data-style="classic"] .toast{background:var(--text);color:var(--bg);border:0;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:none}
+[data-style="classic"] .toast button{background:none;border:0;color:var(--accent)}
+[data-style="classic"] .mic{border:1px solid var(--line);background:var(--surface2);box-shadow:none}
+[data-style="classic"] .mic.live{background:var(--accent);color:#fff}
+[data-style="classic"] .partial{background:var(--surface2);border:0;color:var(--text)}
+[data-style="classic"] .pinmark{transform:none}
+[data-style="classic"] .syncdot{border:0}
+/* ===== LIST LAYOUT ===== */
+.grid.list{columns:1}
+.grid.list .card{margin-bottom:9px;padding:11px 13px;display:flow-root}
+.grid.list .card h3{font-size:14.5px;margin-bottom:3px}
+.grid.list .card .body{max-height:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.grid.list .card .check:nth-of-type(n+3),.grid.list .card .check ~ .tag{display:none}
+.grid.list .card img.thumb{float:right;width:60px;height:60px;margin:0 0 4px 12px;border-radius:12px;border:var(--bw) solid var(--line);max-height:none}
+.grid.list .card .meta{margin-top:6px}
+@media(min-width:720px){.grid.list{columns:1;max-width:760px}}
+/* style picker */
+.stylepick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 4px}
+.stylecard{border-radius:18px;padding:14px;text-align:left;cursor:pointer}
+.stylecard .pv{height:58px;border-radius:12px;margin-bottom:10px;position:relative;overflow:hidden}
+.stylecard b{display:block;font-size:15px}
+.stylecard small{font-size:12px;opacity:.7}
+.stylecard.genz{background:#fff8ec;color:#0d0d0d;border:2.5px solid #0d0d0d;box-shadow:4px 4px 0 #0d0d0d;font-family:"Unbounded",sans-serif}
+.stylecard.genz .pv{background:#c6ff3d;border:2.5px solid #0d0d0d}
+.stylecard.genz .pv::after{content:"yaad ✦";position:absolute;left:10px;top:14px;font-weight:900;font-size:18px}
+.stylecard.classic{background:#fff;color:#1c1b19;border:1px solid #e2ddd2;box-shadow:0 4px 14px rgba(0,0,0,.08);font-family:"Plus Jakarta Sans",sans-serif}
+.stylecard.classic .pv{background:#f6f4ef}
+.stylecard.classic .pv::after{content:"Yaad";position:absolute;left:12px;top:16px;font-weight:800;font-size:17px}
+.stylecard.on{outline:3px solid var(--accent);outline-offset:3px}
+.segs{display:flex;gap:8px;margin-top:8px}
+.segs .btn{flex:1}
+.segs .btn.on{background:var(--text);color:var(--bg)}
+
+/* ===== LOCK SCREEN ===== */
+.lockscreen{position:fixed;inset:0;z-index:90;background:var(--bg);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:18px 18px;display:flex;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 10px)}
+body.locked > header, body.locked > main, body.locked > .fab, body.locked > #layer{display:none!important}
+.lk{width:100%;max-width:360px;margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 0;position:relative}
+.lk-x{position:absolute;top:10px;right:0}
+.lk-brand .brand{font-size:44px;flex:none;justify-content:center}
+.lk-brand .brand .logo{padding:6px 16px 10px;border-radius:18px}
+.lk-title{font-family:"Unbounded",sans-serif;font-weight:800;font-size:20px;letter-spacing:-.4px;margin-top:4px}
+.lk-sub{color:var(--muted);font-size:14px;font-weight:500;line-height:1.5;max-width:320px}
+.lk-err{min-height:20px;font-size:13.5px;font-weight:700;color:var(--danger)}
+.lk-link{background:none;border:0;color:var(--muted);font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.lk-tabs{display:flex;gap:6px;background:var(--surface);border:var(--bw) solid var(--line);border-radius:16px;padding:4px;box-shadow:var(--hs-sm)}
+.lk-tabs button{border:0;background:none;border-radius:12px;padding:8px 14px;font-weight:800;font-size:13px}
+.lk-tabs button.on{background:var(--accent);color:#0d0d0d}
+.lk-steps{display:flex;gap:6px}.lk-steps i{width:26px;height:6px;border-radius:4px;background:var(--surface2);border:2px solid var(--line)}.lk-steps i.f{background:var(--accent)}
+.lk-body{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
+.lk-body.disabled{opacity:.4;pointer-events:none}
+.dots{display:flex;gap:12px;height:22px;align-items:center}
+.dots i{width:16px;height:16px;border-radius:50%;border:var(--bw) solid var(--line);background:var(--surface);transition:transform .1s}
+.dots i.f{background:var(--accent);transform:scale(1.15)}
+.keypad{display:grid;grid-template-columns:repeat(3,74px);gap:14px 18px}
+.key{width:74px;height:66px;border-radius:22px;border:var(--bw) solid var(--line);background:var(--surface);font-family:"Unbounded",sans-serif;font-weight:700;font-size:24px;box-shadow:var(--hs-sm);transition:transform .07s,box-shadow .07s}
+.key:active{transform:translate(3px,3px);box-shadow:none;background:var(--accent2)}
+.key.alt{background:var(--surface2);font-size:20px}
+.lk-ok{width:100%;max-width:262px}
+.lk-ok:disabled{opacity:.45}
+.pat{width:min(290px,80vw);aspect-ratio:1;background:var(--surface);border:var(--bw) solid var(--line);border-radius:26px;box-shadow:var(--hs);touch-action:none}
+.pat svg{width:100%;height:100%;touch-action:none;display:block}
+.pat .halo{fill:transparent}
+.pat .core{fill:var(--surface2);stroke:var(--line);stroke-width:3;transition:r .1s}
+.pat .pd.on .core{fill:var(--accent);r:15}
+.pat .pd.on .halo{fill:var(--accent);opacity:.18}
+.pat .pline,.pat .ptail{fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.pat .ptail{opacity:.5}
+.pat.err .pline,.pat.err .ptail{stroke:var(--danger)} .pat.err .pd.on .core{fill:var(--danger)}
+.pat.ok .pline{stroke:var(--ok)} .pat.ok .pd.on .core{fill:var(--ok)}
+.bio-btn{display:flex;flex-direction:column;align-items:center;gap:10px;border:var(--bw) solid var(--line);background:var(--surface);border-radius:26px;padding:26px 30px;font-weight:800;box-shadow:var(--hs)}
+.bio-btn span{font-size:60px;line-height:1}
+[data-style="classic"] .lockscreen{background-image:none}
+[data-style="classic"] .lk-brand .brand{font-size:30px}
+[data-style="classic"] .lk-title{font-family:"Plus Jakarta Sans",sans-serif;font-weight:700}
+[data-style="classic"] .lk-tabs{border:1px solid var(--line);box-shadow:none}
+[data-style="classic"] .lk-tabs button.on{background:var(--text);color:var(--bg)}
+[data-style="classic"] .lk-steps i{border:0;background:var(--line)} [data-style="classic"] .lk-steps i.f{background:var(--accent)}
+[data-style="classic"] .dots i{border:1.5px solid var(--muted);background:transparent;width:14px;height:14px}
+[data-style="classic"] .dots i.f{background:var(--text);border-color:var(--text)}
+[data-style="classic"] .key{border-radius:50%;width:70px;height:70px;border:0;background:var(--surface2);box-shadow:none;font-family:"Plus Jakarta Sans",sans-serif;font-weight:600}
+[data-style="classic"] .key:active{transform:scale(.94);background:var(--line)}
+[data-style="classic"] .key.alt{background:transparent}
+[data-style="classic"] .pat{border:1px solid var(--line);box-shadow:var(--hs)}
+[data-style="classic"] .pat .core{stroke:none;fill:var(--muted);opacity:.5}
+[data-style="classic"] .pat .pd.on .core{opacity:1}
+[data-style="classic"] .bio-btn{border:1px solid var(--line);box-shadow:var(--hs)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="toprow">
+    <div class="brand"><span class="logo">yaad</span><span class="spark">✦</span><span class="syncdot" id="syncdot" title="Sync status"></span></div>
+    <button class="iconbtn" id="lockBtn" title="Lock app" aria-label="Lock app">🔒</button>
+    <button class="iconbtn" id="layoutBtn" title="Switch layout" aria-label="Switch layout">▤</button>
+    <button class="iconbtn" id="themeBtn" title="Theme" aria-label="Toggle theme">🌙</button>
+    <button class="iconbtn" id="menuBtn" title="Menu" aria-label="Menu">☰</button>
+  </div>
+  <div class="search">🔎<input id="q" type="search" placeholder="search ur brain… 🧠" autocomplete="off"><button class="iconbtn hidden" id="qClear" style="width:28px;height:28px;border:0;box-shadow:none">✕</button><button class="mic" id="qMic" type="button" aria-label="Search by voice">🎙️</button></div>
+  <div class="hey" id="hey"></div><div class="chips" id="chips"></div>
+  <div class="colorfilter" id="colorfilter"></div>
+</header>
+<main id="main"></main>
+<button class="fab" id="fab" aria-label="New"><span>＋</span><b class="fabtxt" style="font-weight:inherit">add</b></button>
+<div id="layer"></div>
+
+<script>
+(() => {
+"use strict";
+/* ---------- constants ---------- */
+const TYPES = {
+  note:     {e:"📝", n:"Note",          d:"random thoughts & lists", dc:"Quick thoughts & lists"},
+  idea:     {e:"💡", n:"Idea",          d:"main character energy", dc:"Capture it before it’s gone"},
+  password: {e:"🔑", n:"Password",      d:"locked & encrypted fr", dc:"Encrypted with your PIN"},
+  personal: {e:"🤫", n:"Personal",      d:"for ur eyes only", dc:"Private, always locked"},
+  reminder: {e:"⏰", n:"Reminder",      d:"so u don’t forget (again)", dc:"Date, time & repeat"},
+  kept:     {e:"📍", n:"Where I kept it",d:"where did i put it 😭", dc:"Item → place, with photo"},
+};
+const COLORS = ["none","red","orange","yellow","green","teal","blue","purple","pink","gray"];
+const SECRET_TYPES = new Set(["password","personal"]);
+
+/* ---------- state ---------- */
+const S = {
+  notes: new Map(), settings:null, uid:null, db:null, mode:"loading",
+  filter:"all", color:null, q:"", sort:"updated",
+  key:null, lastActive:Date.now(), decCache:new Map(),
+};
+const $ = s => document.querySelector(s);
+const NATIVE = !!(window.YaadNative && window.YaadNative.isApp && window.YaadNative.isApp());
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uidGen = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const ls = {
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+
+/* ---------- theme ---------- */
+function applyTheme(t){document.documentElement.dataset.theme=t;$("#themeBtn").textContent=t==="dark"?"☀️":"🌙";ls.set("yaad.theme",t); nativeBars();}
+function nativeBars(){ if(!NATIVE) return; requestAnimationFrame(()=>{ try{ const bg=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#fff8ec"; YaadNative.setBars(bg, document.documentElement.dataset.theme!=="dark"); }catch{} }); }
+applyTheme(ls.get("yaad.theme", matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+$("#themeBtn").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+const isGZ=()=>document.documentElement.dataset.style!=="classic";
+const tx=(g,c)=>isGZ()?g:c;
+function applyStyle(st){
+  document.documentElement.dataset.style=st; ls.set("yaad.style",st);
+  document.querySelector('meta[name=theme-color]').content = st==="classic"?"#f6f4ef":"#c6ff3d"; nativeBars();
+  $("#q").placeholder=tx("search ur brain… 🧠","Search notes, passwords, places…");
+  if(typeof render==="function" && S.ready) render();
+}
+let LAYOUT=ls.get("yaad.layout","cards");
+function applyLayout(l){ LAYOUT=l; ls.set("yaad.layout",l); $("#layoutBtn").textContent=l==="list"?"▦":"▤"; $("#layoutBtn").title=l==="list"?"Card view":"List view"; if(S.ready) render(); }
+$("#layoutBtn").onclick=()=>{ applyLayout(LAYOUT==="list"?"cards":"list"); toast(LAYOUT==="list"?tx("list mode 📃","List view"):tx("card mode 🃏","Card view")); };
+
+/* ---------- crypto (PBKDF2 + AES-GCM) ---------- */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function deriveRaw(secret, saltB64){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2", salt:unb64(saltB64), iterations:250000, hash:"SHA-256"}, base, 256));
+}
+const keyFromRaw = raw => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt","decrypt"]);
+async function deriveKey(pin, saltB64){ return keyFromRaw(await deriveRaw(pin, saltB64)); }
+const newSalt = () => b64(crypto.getRandomValues(new Uint8Array(16)));
+async function enc(obj, key=S.key){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return {iv:b64(iv), ct:b64(ct)};
+}
+async function dec(box, key=S.key){
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(box.iv)}, key, unb64(box.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const vaultReady = () => !!(S.settings && S.settings.vault);
+const unlocked = () => !!S.key;
+function touch(){S.lastActive=Date.now()}
+["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,touch,{passive:true}));
+
+/* ---------- storage layer ---------- */
+const cacheKey = () => "yaad.cache." + (S.uid||"local");
+function saveCache(){ ls.set(cacheKey(), {notes:[...S.notes.values()], settings:S.settings}); }
+function loadCache(){ const c=ls.get(cacheKey(),null); if(c){ S.notes=new Map((c.notes||[]).map(n=>[n.id,n])); S.settings=c.settings||S.settings; } }
+function colRef(){ return S.db.collection("data/users/"+S.uid); }
+const writing = new Map(); // id -> promise chain (one write at a time per doc)
+function persist(id, data){ // data null => delete
+  if(id==="_settings"){ S.settings=data; } else if(data) S.notes.set(id,data); else S.notes.delete(id);
+  saveCache(); scheduleRender(); scheduleReminderSync();
+  if(S.mode!=="cloud") return Promise.resolve();
+  const prev = writing.get(id) || Promise.resolve();
+  const p = prev.catch(()=>{}).then(async ()=>{
+    const ref = colRef().doc(id);
+    try{ data ? await ref.set(data) : await ref.delete(); }
+    catch(e){
+      if(e && e.code==="unavailable"){ await new Promise(r=>setTimeout(r,800+Math.random()*800)); data ? await ref.set(data) : await ref.delete(); }
+      else { toast(e && e.code==="quota_exceeded" ? "Storage full — delete some photos/notes" : "Couldn’t save to cloud (kept on this device)"); throw e; }
+    }
+  });
+  writing.set(id,p); return p;
+}
+/* ---------- speak to type ---------- */
+const MIC={target:null};
+function setupDictation(){
+  let p; try{ p=claude.use("dictation"); }catch{ return; }
+  Promise.resolve(p).then(d=>{
+    if(!d) return; S.dict=d; document.body.classList.add("has-dict");
+    d.onFinal(({text})=>{
+      const t=MIC.target; if(!t||!text) return;
+      const el=t.el; let add=text; if(!el.value || /\s$/.test(el.value)) add=add.replace(/^\s+/,"");
+      if(el.tagName==="TEXTAREA" && el.value && /[.!?]$/.test(el.value.trim()) && !/^\s/.test(add)) add=" "+add;
+      el.value+=add; el.dispatchEvent(new Event("input",{bubbles:true}));
+      if(el.tagName==="TEXTAREA") el.scrollTop=el.scrollHeight;
+      if(t.once) d.stop().catch(()=>{});
+    });
+    d.onPartial(({text})=>{ const t=MIC.target; if(!t||!t.partial) return; t.partial.classList.toggle("hidden",!text); t.partial.innerHTML=`🎙️ <i>${esc(text)}</i>`; });
+    d.onState(({state,reason})=>{
+      document.querySelectorAll(".mic.live").forEach(b=>b.classList.remove("live"));
+      if(state!=="idle"){ if(MIC.target) MIC.target.btn.classList.add("live"); return; }
+      if(MIC.target&&MIC.target.partial) MIC.target.partial.classList.add("hidden");
+      if(reason==="not_granted") toast("mic blocked 🙅 — tap ur keyboard’s 🎤 instead");
+      else if(reason==="unavailable"){ document.body.classList.remove("has-dict"); S.dict=null; toast("voice typing isn’t available here"); }
+      else if(reason==="rate_limited") toast("too much talking rn 😅 try again in a sec");
+      else if(reason==="upstream_error") toast("mic glitched 😵 try again");
+      else if(reason==="time_limit") toast("1 hour of talking?? ok legend 🎤");
+    });
+    render();
+  }).catch(()=>{});
+}
+function dictStart(){
+  if(!S.dict) return;
+  S.dict.start().catch(e=>{
+    const c=e&&e.code;
+    if(c==="not_granted") toast("mic blocked 🙅 — tap ur keyboard’s 🎤 instead");
+    else if(c==="unavailable"){ document.body.classList.remove("has-dict"); S.dict=null; toast("voice typing isn’t available here"); }
+    else if(c==="rate_limited") toast("too much talking rn 😅 try again in a sec");
+    else if(c==="upstream_error") toast("mic glitched 😵 try again");
+  });
+}
+function bindMic(btn, el, partial, once){
+  btn.onclick=()=>{
+    if(!S.dict) return;
+    const same = MIC.target && MIC.target.btn===btn;
+    if(S.dict.active() && same){ S.dict.stop().catch(()=>{}); return; }
+    if(MIC.target && MIC.target.partial) MIC.target.partial.classList.add("hidden");
+    document.querySelectorAll(".mic.live").forEach(b=>b.classList.remove("live"));
+    MIC.target={btn, el, partial, once};
+    if(S.dict.active()){ btn.classList.add("live"); el.focus({preventScroll:true}); return; }
+    dictStart(); btn.classList.add("live");
+  };
+}
+function attachMics(root, ids){
+  ids.forEach(id=>{
+    const el=root.querySelector("#"+id); if(!el) return;
+    const multi=el.tagName==="TEXTAREA";
+    const wrap=document.createElement("div"); wrap.className="fieldwrap "+(multi?"multi":"single");
+    el.parentNode.insertBefore(wrap, el); wrap.appendChild(el);
+    const btn=document.createElement("button"); btn.type="button"; btn.className="mic"; btn.textContent="🎙️"; btn.setAttribute("aria-label","Speak to type"); wrap.appendChild(btn);
+    const partial=document.createElement("div"); partial.className="partial hidden"; wrap.after(partial);
+    bindMic(btn, el, partial, false);
+    if(S.pendingMic===id){ S.pendingMic=null; MIC.target={btn, el, partial, once:false}; btn.classList.add("live"); }
+  });
+}
+const saveNote = n => { n.updated=Date.now(); return persist(n.id,n); };
+const saveSettings = s => persist("_settings", s);
+
+async function boot(){
+  loadCache(); render();
+  setupDictation();
+  let user=null, db=null;
+  try{ [user, db] = await Promise.all([claude.use("user"), claude.use("db")]); }catch{}
+  const id = user ? await user.id().catch(()=>null) : null;
+  if(!db || !id){ S.mode="local"; setSync(); render(); gate(); return; }
+  S.db=db; S.uid=id; loadCache(); S.mode="cloud-wait"; setSync(); render();
+  let loaded=false;
+  const timer=setTimeout(()=>{ if(!loaded){ toast("Can’t reach cloud yet — showing saved copy"); } },10000);
+  colRef().onSnapshot(snap=>{
+    const m=new Map(); let st=null;
+    snap.docs.forEach(d=>{ const v=d.data(); if(!v) return; if(d.id==="_settings") st=v; else if(v.id) m.set(d.id, v); });
+    S.notes=m; if(st) S.settings=st; else if(!snap.metadata.fromCache) S.settings=S.settings||null;
+    if(!snap.metadata.fromCache){ loaded=true; clearTimeout(timer); S.mode="cloud"; S.cloudLoaded=true; }
+    else if(S.mode!=="cloud") S.mode="cloud";
+    S.decCache.clear(); saveCache(); setSync(); updateLockBtn(); render(); gate();
+  }, err=>{ clearTimeout(timer); S.mode="local"; setSync(); toast("Cloud sync stopped — saving on this device"); render(); gate(); });
+}
+function setSync(){ const d=$("#syncdot"); d.className="syncdot "+(S.mode==="cloud"?"ok":S.mode==="local"?"local":""); d.title = S.mode==="cloud"?"Synced to your private cloud":S.mode==="local"?"Saving on this device only":"Connecting…"; }
+
+/* ---------- helpers ---------- */
+const isSecret = n => SECRET_TYPES.has(n.type) || n.locked;
+function reminderInfo(n){
+  if(n.type!=="reminder"||!n.due||n.done) return null;
+  const due=new Date(n.due), now=new Date();
+  const sod=new Date(now); sod.setHours(0,0,0,0); const eod=new Date(sod); eod.setDate(eod.getDate()+1);
+  if(due<now) return {cls:"overdue", label:"Overdue · "+fmtDue(due)};
+  if(due<eod) return {cls:"today", label:"Today "+due.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})};
+  return {cls:"", label:fmtDue(due)};
+}
+function fmtDue(d){ return d.toLocaleString([], {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }
+function nextDue(due, rep){
+  const d=new Date(due); const now=new Date();
+  const step = () => { if(rep==="daily")d.setDate(d.getDate()+1); else if(rep==="weekly")d.setDate(d.getDate()+7); else if(rep==="monthly")d.setMonth(d.getMonth()+1); else if(rep==="yearly")d.setFullYear(d.getFullYear()+1); };
+  do step(); while(d<now); return toLocalInput(d);
+}
+function toLocalInput(d){ const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+function gcalLink(n){
+  const d=new Date(n.due); const e=new Date(d.getTime()+30*60000);
+  const f=x=>x.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  const rr={daily:"DAILY",weekly:"WEEKLY",monthly:"MONTHLY",yearly:"YEARLY"}[n.repeat];
+  let u=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(n.title||"Reminder")}&dates=${f(d)}/${f(e)}&details=${encodeURIComponent(n.body||"")}`;
+  if(rr) u+=`&recur=${encodeURIComponent("RRULE:FREQ="+rr)}`;
+  return u;
+}
+function highlight(text){
+  const t=esc(text); if(!S.q) return t;
+  const words=S.q.trim().split(/\s+/).filter(Boolean).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  if(!words.length) return t;
+  return t.replace(new RegExp("("+words.map(w=>esc(w)).join("|")+")","gi"),"<mark>$1</mark>");
+}
+function searchText(n){
+  let s=[n.title,n.body,n.item,n.location,(n.tags||[]).join(" "),(n.checklist||[]).map(c=>c.t).join(" "),n.site,n.url,TYPES[n.type]?.n].join(" ");
+  const d=S.decCache.get(n.id); if(d) s+=" "+[d.username,d.body,d.notes].join(" ");
+  return s.toLowerCase();
+}
+
+/* ---------- render ---------- */
+function counts(){
+  const c={all:0,pinned:0,archive:0,trash:0}; Object.keys(TYPES).forEach(k=>c[k]=0);
+  for(const n of S.notes.values()){
+    if(n.trashed){c.trash++;continue} if(n.archived){c.archive++;continue}
+    c.all++; c[n.type]=(c[n.type]||0)+1; if(n.pinned)c.pinned++;
+  }
+  return c;
+}
+function renderChips(){
+  const c=counts();
+  const items=[["all","All"],["pinned","📌 Pinned"],...Object.entries(TYPES).map(([k,v])=>[k,v.e+" "+({note:"Notes",idea:"Ideas",password:"Passwords",personal:"Personal",reminder:"Reminders",kept:"Kept"}[k])])];
+  $("#chips").innerHTML=items.map(([k,l])=>`<button class="chip ${S.filter===k?"on":""}" data-f="${k}">${esc(l)}<span class="n">${c[k]||0}</span></button>`).join("")
+    + (S.filter==="archive"?`<button class="chip on" data-f="archive">🗄 Archive</button>`:"")
+    + (S.filter==="trash"?`<button class="chip on" data-f="trash">🗑 Trash</button>`:"");
+  $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;render()});
+  $("#colorfilter").innerHTML=COLORS.map(col=>`<button class="sw ${S.color===col?"on":""}" data-c="${col}" style="background:var(--c-${col})" title="${col==="none"?"No color":col}">${col==="none"?"∅":""}</button>`).join("");
+  $("#colorfilter").querySelectorAll(".sw").forEach(b=>b.onclick=()=>{S.color=S.color===b.dataset.c?null:b.dataset.c;render()});
+}
+function visibleNotes(){
+  const q=S.q.trim().toLowerCase(); const words=q.split(/\s+/).filter(Boolean);
+  let arr=[...S.notes.values()].filter(n=>{
+    if(S.filter==="trash") return n.trashed;
+    if(n.trashed) return false;
+    if(S.filter==="archive") return n.archived;
+    if(n.archived) return false;
+    if(S.filter==="pinned" && !n.pinned) return false;
+    if(TYPES[S.filter] && n.type!==S.filter) return false;
+    return true;
+  });
+  if(S.color) arr=arr.filter(n=>(n.color||"none")===S.color);
+  if(words.length){ arr=arr.filter(n=>{const s=searchText(n); return words.every(w=>s.includes(w));}); }
+  const by={updated:(a,b)=>b.updated-a.updated, created:(a,b)=>b.created-a.created, title:(a,b)=>(a.title||"").localeCompare(b.title||""),
+    due:(a,b)=>(a.due?new Date(a.due):Infinity)-(b.due?new Date(b.due):Infinity)};
+  arr.sort(S.filter==="reminder" && S.sort==="updated" ? by.due : by[S.sort]);
+  return arr;
+}
+function cardHTML(n){
+  const t=TYPES[n.type]||TYPES.note; const secret=isSecret(n); const d=S.decCache.get(n.id);
+  let body="";
+  if(n.type==="kept"){
+    body += n.photo?`<img class="thumb" src="${n.photo}" alt="">`:"";
+    body += `<div class="loc">${highlight(n.item||"")} → <b>${highlight(n.location||"")}</b></div>`;
+    if(n.body) body+=`<div class="body">${highlight(n.body)}</div>`;
+  } else if(n.type==="password"){
+    body += `<div class="body">${n.site&&n.site!==n.title?highlight(n.site)+"\n":""}${d&&d.username?"👤 "+highlight(d.username)+"\n":""}${unlocked()?"••••••••":"🔒 Locked"}</div>`;
+  } else if(secret){
+    body += `<div class="body">${unlocked()&&d?highlight(d.body||"").slice(0,400):"🔒 Locked — tap to unlock"}</div>`;
+  } else {
+    if(n.body) body+=`<div class="body">${highlight(n.body)}</div>`;
+    if(n.checklist&&n.checklist.length){
+      const done=n.checklist.filter(c=>c.d).length;
+      body+=n.checklist.slice(0,6).map(c=>`<div class="check ${c.d?"done":""}">${c.d?"☑":"☐"} <span>${highlight(c.t)}</span></div>`).join("");
+      if(n.checklist.length>6) body+=`<div class="tag">+${n.checklist.length-6} more · ${done}/${n.checklist.length} done</div>`;
+    }
+  }
+  const ri=reminderInfo(n);
+  const meta=[`<span class="badge">${t.e} ${t.n}</span>`];
+  if(ri) meta.push(`<span class="badge ${ri.cls}">⏰ ${esc(ri.label)}</span>`);
+  if(n.type==="reminder"&&n.done) meta.push(`<span class="badge">✓ Done</span>`);
+  if(n.repeat&&n.repeat!=="none"&&n.type==="reminder") meta.push(`<span class="badge">↻ ${esc(n.repeat)}</span>`);
+  (n.tags||[]).forEach(tg=>meta.push(`<span class="tag">#${highlight(tg)}</span>`));
+  return `<article class="card" data-id="${esc(n.id)}" style="background:var(--c-${n.color||"none"})">
+    ${n.pinned?'<span class="pinmark">📌</span>':""}
+    ${n.title||n.type!=="kept"?`<h3>${highlight(n.title||"Untitled")}</h3>`:""}${body}
+    <div class="meta">${meta.join("")}</div></article>`;
+}
+function render(){
+  renderChips(); renderHey();
+  const m=$("#main"); let h="";
+  if(S.mode==="local" && !NATIVE) h+=`<div class="banner info">⚠️<div>${tx("<b>offline mode 📴</b>saving on this device only. open signed in to claude.ai to sync — and back up often, bestie.","<b>Saving on this device only</b>Open this page signed in to claude.ai to sync privately across devices. Use Menu → Backup often.")}</div></div>`;
+  // due reminders banner
+  if(S.filter==="all"&&!S.q){
+    const due=[...S.notes.values()].filter(n=>!n.trashed&&!n.archived&&reminderInfo(n)&&["overdue","today"].includes(reminderInfo(n).cls));
+    if(due.length) h+=`<div class="banner due">⏰<div><b>${due.length} ${due.length>1?"reminders":"reminder"} ${tx("calling u 📣",due.length>1?"need attention":"needs attention")}</b>${due.slice(0,3).map(n=>esc(n.title||"Reminder")).join(" · ")}</div><button class="btn sm" id="seeDue">${tx("peek 👀","View")}</button></div>`;
+  }
+  const arr=visibleNotes();
+  if(S.filter==="trash"&&arr.length) h+=`<div class="listhead"><div class="sectionlabel">Trash · auto-cleared after 30 days</div><button class="btn sm ghost" id="emptyTrash">Empty trash</button></div>`;
+  if(!arr.length){
+    const lockHint = vaultReady()&&!unlocked()?"<br><small>"+tx("unlock the vault to search inside ur secrets 🔐","Unlock the vault to search inside passwords & personal notes.")+"</small>":"";
+    const msg = S.q?["🔍", tx("<div class=\"h\">no matches</div>nothing for “"+esc(S.q)+"” 🤷","<div class=\"h\">No matches</div>Nothing found for “"+esc(S.q)+"”")+lockHint]
+      : S.filter==="trash"?["🗑",tx("<div class=\"h\">trash is empty</div>clean girl aesthetic ✨","<div class=\"h\">Trash is empty</div>")] : S.filter==="archive"?["🗄",tx("<div class=\"h\">nothing archived</div>","<div class=\"h\">Nothing archived</div>")]
+      : [tx("🫧","✨"),tx("<div class=\"h\">it’s giving… empty</div>tap <b>＋ add</b> to save a note, password, idea, reminder or where u kept something","<div class=\"h\">Nothing here yet</div>Tap <b>＋</b> to save a note, password, idea, reminder or where you kept something.")];
+    h+=`<div class="empty"><div class="big">${msg[0]}</div>${msg[1]}</div>`;
+  } else {
+    const pinned=arr.filter(n=>n.pinned&&S.filter!=="trash"), rest=arr.filter(n=>!n.pinned||S.filter==="trash");
+    const sortSel=`<select class="sortsel" id="sortSel">${[["updated","Recently edited"],["created","Newest"],["title","A–Z"],["due","Due date"]].map(([v,l])=>`<option value="${v}" ${S.sort===v?"selected":""}>${l}</option>`).join("")}</select>`;
+    if(pinned.length){ h+=`<div class="listhead"><div class="sectionlabel">📌 Pinned</div>${sortSel}</div><div class="grid ${LAYOUT==="list"?"list":""}">${pinned.map(cardHTML).join("")}</div>`; }
+    if(rest.length){ h+=`<div class="listhead"><div class="sectionlabel">${pinned.length?"Others":S.filter==="trash"?"":"All"}</div>${pinned.length?"":sortSel}</div><div class="grid ${LAYOUT==="list"?"list":""}">${rest.map(cardHTML).join("")}</div>`; }
+  }
+  m.innerHTML=h;
+  m.querySelectorAll(".card").forEach(c=>c.onclick=()=>openNote(c.dataset.id));
+  const sd=$("#seeDue"); if(sd) sd.onclick=()=>{S.filter="reminder";S.sort="due";render()};
+  const ss=$("#sortSel"); if(ss) ss.onchange=()=>{S.sort=ss.value;render()};
+  const et=$("#emptyTrash"); if(et) et.onclick=()=>confirmBox("Empty trash?","Everything in trash will be deleted forever.","Delete forever",async()=>{for(const n of [...S.notes.values()].filter(n=>n.trashed)) persist(n.id,null); toast("Trash emptied");});
+  // decrypt visible secrets in background for search/preview
+  if(unlocked()) [...S.notes.values()].filter(n=>isSecret(n)&&n.enc&&!S.decCache.has(n.id)).forEach(async n=>{try{S.decCache.set(n.id,await dec(n.enc)); scheduleRender();}catch{}});
+}
+function renderHey(){
+  const h=new Date().getHours(); const g=isGZ()?(h<5?"up late? 🌙":h<12?"gm bestie ☀️":h<17?"heyy 👋":h<21?"good evening 🌆":"night owl mode 🦉"):(h<12?"Good morning":h<17?"Good afternoon":"Good evening");
+  const c=counts(); const due=[...S.notes.values()].filter(n=>!n.trashed&&!n.archived&&reminderInfo(n)&&["overdue","today"].includes(reminderInfo(n).cls)).length;
+  $("#hey").innerHTML=`${g} · <b>${c.all}</b> thing${c.all===1?"":"s"} saved${due?` · <b>${due}</b> due`:""}`;
+}
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const em=["✨","💖","⭐","🫶","💚","🌈","⚡"]; const x=innerWidth/2, y=innerHeight*0.7;
+  for(let i=0;i<14;i++){ const e=document.createElement("div"); e.className="confetti"; e.textContent=em[i%em.length];
+    e.style.left=x+"px"; e.style.top=y+"px"; e.style.setProperty("--dx",(Math.random()*300-150)+"px"); e.style.setProperty("--dy",(-Math.random()*320-60)+"px"); e.style.setProperty("--r",(Math.random()*720-360)+"deg");
+    document.body.appendChild(e); setTimeout(()=>e.remove(),950); }
+}
+let rt=null; function scheduleRender(){ clearTimeout(rt); rt=setTimeout(render,60); }
+
+/* search */
+const qIn=$("#q");
+qIn.oninput=()=>{S.q=qIn.value; $("#qClear").classList.toggle("hidden",!S.q); scheduleRender();};
+bindMic($("#qMic"), qIn, null, true);
+$("#qClear").onclick=()=>{qIn.value="";S.q="";$("#qClear").classList.add("hidden");render();};
+
+/* ---------- layer / sheets ---------- */
+function sheet(html, onMount){
+  const L=$("#layer"); const w=document.createElement("div"); w.className="scrim";
+  w.innerHTML=`<div class="sheet" role="dialog">${html}</div>`;
+  w.addEventListener("click",e=>{ if(e.target===w) close(); });
+  L.appendChild(w);
+  function close(){ try{ w._onClose && w._onClose(); }catch{} w.remove(); }
+  w._close=close;
+  onMount && onMount(w.querySelector(".sheet"), close);
+  return close;
+}
+let toastT=null;
+function toast(msg, action, fn){
+  document.querySelectorAll(".toast").forEach(t=>t.remove());
+  const t=document.createElement("div"); t.className="toast"; t.innerHTML=`<span>${esc(msg)}</span>${action?`<button>${esc(action)}</button>`:""}`;
+  if(action) t.querySelector("button").onclick=()=>{fn();t.remove();};
+  document.body.appendChild(t); clearTimeout(toastT); toastT=setTimeout(()=>t.remove(), action?6000:2600);
+}
+function confirmBox(title, text, okLabel, fn){
+  sheet(`<div class="sheethead"><h2>${esc(title)}</h2></div><p style="color:var(--muted)">${esc(text)}</p>
+    <div class="footbar"><button class="btn ghost" data-x>Cancel</button><button class="btn danger" data-ok style="flex:1">${esc(okLabel)}</button></div>`,
+    (el,close)=>{ el.querySelector("[data-x]").onclick=close; el.querySelector("[data-ok]").onclick=()=>{close();fn();}; });
+}
+async function copy(text, label="Copied"){
+  if(NATIVE){ try{ YaadNative.copy(String(text)); toast(label); }catch{ toast("Couldn’t copy"); } return; }
+  try{ await navigator.clipboard.writeText(text); toast(label); }catch{ toast("Couldn’t copy — long-press to select"); }
+}
+
+/* ---------- LOGIN: PIN / PATTERN / FINGERPRINT ---------- */
+const GATE={view:null, thens:[], ctx:null};
+const BIO={ok:false};
+(async()=>{ if(NATIVE){ try{ BIO.ok=!!YaadNative.bioAvailable(); }catch{} if(GATE.view==="login") showLogin(); return; } try{ if(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) BIO.ok=true; }catch{} if(GATE.view==="login") showLogin(); })();
+function lockEl(){ let el=$("#lock"); if(!el){ el=document.createElement("div"); el.id="lock"; el.className="lockscreen"; document.body.appendChild(el); } return el; }
+function showLock(html){ const el=lockEl(); el.innerHTML=html; el.classList.remove("hidden"); document.body.classList.add("locked"); return el; }
+function hideLock(){ GATE.view=null; GATE.ctx=null; const el=$("#lock"); if(el){ el.classList.add("hidden"); el.innerHTML=""; } document.body.classList.remove("locked"); }
+function closeAllSheets(){ document.querySelectorAll(".scrim").forEach(s=>s._close?s._close():s.remove()); }
+function gate(){
+  if(unlocked()){ if(!(GATE.view||"").startsWith("setup")) hideLock(); return; }
+  if(vaultReady()){ if(GATE.view!=="login") showLogin(); return; }
+  if(S.mode==="local" || S.cloudLoaded){ if(!(GATE.view||"").startsWith("setup")) startFlow("first"); return; }
+  if(GATE.view!=="loading"){ GATE.view="loading"; showLock(`<div class="lk"><div class="lk-brand">${brandHTML()}</div><div class="lk-sub">${tx("loading ur brain… 🧠","Loading…")}</div></div>`); }
+}
+function runThens(){ const t=GATE.thens.splice(0); t.forEach(f=>{try{f()}catch{}}); }
+const brandHTML=()=>`<span class="brand"><span class="logo">yaad</span><span class="spark">✦</span></span>`;
+function lockApp(){ S.key=null; S.raw=null; S.decCache.clear(); closeAllSheets(); render(); gate(); }
+let AUTOLOCK_MIN=ls.get("yaad.autolock",5);
+setInterval(()=>{ if(S.key && !(GATE.view||"").startsWith("setup") && Date.now()-S.lastActive>AUTOLOCK_MIN*60000) lockApp(); },10000);
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) hiddenAt=Date.now(); else if(S.key && hiddenAt && Date.now()-hiddenAt>60000 && !(GATE.view||"").startsWith("setup")) lockApp(); });
+function updateLockBtn(){ const b=$("#lockBtn"); b.textContent="🔒"; b.title="Lock app"; b.classList.toggle("hidden", !vaultReady()); }
+$("#lockBtn").onclick=()=>{ lockApp(); };
+function askUnlock(then){ if(unlocked()) return then&&then(); if(then) GATE.thens.push(then); gate(); }
+
+/* attempts limit */
+function lockoutLeft(){ return Math.max(0, (ls.get("yaad.lockout",0)) - Date.now()); }
+function noteFail(){ S.fails=(S.fails||0)+1; if(S.fails>=5){ ls.set("yaad.lockout", Date.now()+30000*Math.pow(2,Math.min(4,S.fails-5))); } }
+
+async function finishUnlock(raw){
+  const key=await keyFromRaw(raw); const r=await dec(S.settings.vault.check,key); if(!r||r.ok!=="yaad") throw 0;
+  S.key=key; S.raw=raw; S.fails=0; ls.set("yaad.lockout",0); touch(); hideLock(); updateLockBtn(); render(); runThens();
+}
+
+/* ---- login screen ---- */
+function bioEnrolledHere(){ if(NATIVE){ try{ return BIO.ok && vaultReady() && !!YaadNative.bioEnrolled(); }catch{ return false; } } const id=ls.get("yaad.bioId",null); return BIO.ok && id && (S.settings?.vault?.bios||[]).some(b=>b.credId===id); }
+function showLogin(tab){
+  GATE.view="login";
+  const v=S.settings.vault; const hasPat=!!v.pattern; const hasBio=bioEnrolledHere();
+  tab = tab || ls.get("yaad.loginTab","pin");
+  if((tab==="pattern"&&!hasPat)||(tab==="bio"&&!hasBio)) tab="pin";
+  const h=new Date().getHours();
+  const hi=isGZ()?(h<5?"up late? 🌙":h<12?"gm bestie ☀️":h<17?"heyy, welcome back 👋":"welcome back 🌆"):(h<12?"Good morning":h<17?"Good afternoon":"Good evening");
+  const tabs=[["pin",tx("🔢 PIN","PIN")]].concat(hasPat?[["pattern",tx("✍️ pattern","Pattern")]]:[]).concat(hasBio?[["bio",tx("👆 finger","Fingerprint")]]:[]);
+  const el=showLock(`<div class="lk">
+    <div class="lk-brand">${brandHTML()}</div>
+    <div class="lk-title">${hi}</div>
+    ${tabs.length>1?`<div class="lk-tabs">${tabs.map(([k,l])=>`<button class="${k===tab?"on":""}" data-tab="${k}">${l}</button>`).join("")}</div>`:""}
+    <div class="lk-body" id="lkBody"></div>
+    <div class="lk-err" id="lkErr"></div>
+    <button class="lk-link" id="lkForgot">${tx("forgot? 😭","Forgot PIN?")}</button>
+  </div>`);
+  el.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ls.set("yaad.loginTab",b.dataset.tab); showLogin(b.dataset.tab); });
+  el.querySelector("#lkForgot").onclick=showForgot;
+  const body=el.querySelector("#lkBody"), err=el.querySelector("#lkErr");
+  const fail=(msg)=>{ noteFail(); err.textContent=msg; const lk=el.querySelector(".lk"); lk.classList.remove("shake"); void lk.offsetWidth; lk.classList.add("shake"); checkLockout(); };
+  const busy=()=>{ err.textContent=tx("checking… 🔍","Checking…"); };
+  let lockTimer=null;
+  function checkLockout(){ const left=lockoutLeft(); body.classList.toggle("disabled", left>0); if(left>0){ err.textContent=tx(`too many tries 😬 wait ${Math.ceil(left/1000)}s`,`Too many attempts. Try again in ${Math.ceil(left/1000)}s`); clearTimeout(lockTimer); lockTimer=setTimeout(checkLockout,1000); } else if(body.classList.contains("was-locked")){ err.textContent=""; } body.classList.toggle("was-locked",left>0); return left>0; }
+  if(tab==="pin"){
+    pinPad(body, {len:v.len||0, onDone:async pin=>{ if(checkLockout()) return; busy(); try{ await finishUnlock(await deriveRaw(pin,v.salt)); }catch{ fail(tx("nope, wrong PIN 🙅","Wrong PIN")); body._reset(); } },
+      extra: hasBio?{label:"👆", fn:()=>showLogin("bio")}:null});
+  } else if(tab==="pattern"){
+    patternPad(body, async seq=>{ if(checkLockout()) return "reset";
+      if(seq.length<4){ err.textContent=tx("connect at least 4 dots ✨","Connect at least 4 dots"); return "err"; }
+      busy(); try{ const pk=await keyFromRaw(await deriveRaw("pat:"+seq.join("-"), v.pattern.salt)); const r=await dec(v.pattern.box,pk); await finishUnlock(unb64(r.k)); return "ok"; }
+      catch{ fail(tx("wrong pattern 🙅","Wrong pattern")); return "err"; } });
+  } else {
+    body.innerHTML=`<button class="bio-btn" id="bioGo"><span>👆</span>${tx("tap to use fingerprint","Use fingerprint")}</button>`;
+    body.querySelector("#bioGo").onclick=async()=>{ if(checkLockout()) return; busy();
+      let got=null; try{ got=(await bioUnlock()).raw; }catch(e){ err.textContent=bioErrMsg(e); return; }
+      try{ await finishUnlock(got); }catch{ if(NATIVE) try{YaadNative.bioRemove()}catch{} err.textContent=tx("fingerprint is out of date — use PIN & set it up again","Fingerprint is out of date. Use your PIN and set it up again."); } };
+    if(NATIVE && !GATE.autoBio){ GATE.autoBio=true; setTimeout(()=>body.querySelector("#bioGo")?.click(),250); }
+  }
+  checkLockout();
+}
+
+/* ---- PIN keypad ---- */
+function pinPad(container, {len=0, min=4, max=8, onDone, extra, okLabel}){
+  let val="";
+  const showOk = !len;
+  container.innerHTML=`<div class="dots" id="pdots"></div><div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-k="${n}">${n}</button>`).join("")}
+    ${extra?`<button class="key alt" data-x>${extra.label}</button>`:`<span></span>`}<button class="key" data-k="0">0</button><button class="key alt" data-del aria-label="Delete">⌫</button></div>
+    ${showOk?`<button class="btn primary lk-ok" id="pOk" disabled>${okLabel||tx("unlock 🔓","Unlock")}</button>`:""}`;
+  const dots=container.querySelector("#pdots"), ok=container.querySelector("#pOk");
+  const draw=()=>{ const n=len||Math.max(4,val.length); dots.innerHTML=Array.from({length:n},(_, i)=>`<i class="${i<val.length?"f":""}"></i>`).join(""); if(ok) ok.disabled=val.length<min; };
+  const submit=()=>{ if(val.length<min) return; const v=val; onDone(v); };
+  const press=k=>{ if(container.classList.contains("disabled")) return; if(val.length>=(len||max)) return; val+=k; draw(); if(len && val.length===len) setTimeout(submit,120); };
+  container.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
+  container.querySelector("[data-del]").onclick=()=>{ val=val.slice(0,-1); draw(); };
+  if(extra) container.querySelector("[data-x]").onclick=extra.fn;
+  if(ok) ok.onclick=submit;
+  container._reset=()=>{ val=""; draw(); };
+  container._key=e=>{ if(/^\d$/.test(e.key)) press(e.key); else if(e.key==="Backspace"){ val=val.slice(0,-1); draw(); } else if(e.key==="Enter") submit(); };
+  draw();
+}
+document.addEventListener("keydown",e=>{ if(!document.body.classList.contains("locked")) return; const c=document.querySelector("#lock .keypad")?.parentElement; if(c&&c._key) c._key(e); });
+
+/* ---- pattern pad ---- */
+function patternPad(container, onDone){
+  const P=i=>({x:50+100*(i%3), y:50+100*Math.floor(i/3)});
+  container.innerHTML=`<div class="pat"><svg viewBox="0 0 300 300"><polyline class="pline" points=""/><line class="ptail" x1="0" y1="0" x2="0" y2="0"/>
+    ${Array.from({length:9},(_, i)=>`<g class="pd" data-i="${i}"><circle class="halo" cx="${P(i).x}" cy="${P(i).y}" r="26"/><circle class="core" cx="${P(i).x}" cy="${P(i).y}" r="11"/></g>`).join("")}</svg></div>`;
+  const svg=container.querySelector("svg"), line=svg.querySelector(".pline"), tail=svg.querySelector(".ptail"), pat=container.querySelector(".pat");
+  let seq=[], drawing=false;
+  const pt=e=>{ const r=svg.getBoundingClientRect(); return {x:(e.clientX-r.left)*300/r.width, y:(e.clientY-r.top)*300/r.height}; };
+  const add=i=>{ if(seq.includes(i)) return; const last=seq[seq.length-1];
+    if(last!=null){ const a=P(last), b=P(i); const mid=[0,1,2,3,4,5,6,7,8].find(j=>{const m=P(j); return m.x===(a.x+b.x)/2 && m.y===(a.y+b.y)/2;}); if(mid!=null && !seq.includes(mid)) { seq.push(mid); mark(mid); } }
+    seq.push(i); mark(i); try{ NATIVE?YaadNative.vibrate(12):(navigator.vibrate&&navigator.vibrate(12)); }catch{} };
+  const mark=i=>svg.querySelector(`.pd[data-i="${i}"]`).classList.add("on");
+  const redraw=(p)=>{ line.setAttribute("points", seq.map(i=>`${P(i).x},${P(i).y}`).join(" ")); if(p && seq.length){ const l=P(seq[seq.length-1]); tail.setAttribute("x1",l.x);tail.setAttribute("y1",l.y);tail.setAttribute("x2",p.x);tail.setAttribute("y2",p.y);} else { tail.setAttribute("x2",tail.getAttribute("x1")); tail.setAttribute("y2",tail.getAttribute("y1")); } };
+  const hit=p=>{ for(let i=0;i<9;i++){ const c=P(i); if(Math.hypot(c.x-p.x,c.y-p.y)<34) add(i); } };
+  const reset=()=>{ seq=[]; pat.classList.remove("ok","err"); svg.querySelectorAll(".pd").forEach(g=>g.classList.remove("on")); redraw(); };
+  svg.addEventListener("pointerdown",e=>{ if(container.classList.contains("disabled")) return; e.preventDefault(); reset(); drawing=true; try{svg.setPointerCapture(e.pointerId)}catch{} const p=pt(e); hit(p); redraw(p); });
+  svg.addEventListener("pointermove",e=>{ if(!drawing) return; const p=pt(e); hit(p); redraw(p); });
+  const end=async()=>{ if(!drawing) return; drawing=false; redraw(); if(!seq.length) return; const s=seq.slice();
+    const res=await onDone(s); if(res==="ok"){ pat.classList.add("ok"); setTimeout(reset,400); } else if(res==="err"){ pat.classList.add("err"); setTimeout(reset,700); } else reset(); };
+  svg.addEventListener("pointerup",end); svg.addEventListener("pointercancel",end);
+  container._reset=reset;
+}
+
+/* ---- fingerprint (WebAuthn + PRF) ---- */
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function bioErrMsg(e){
+  const n=e&&(e.code||e.name);
+  if(n==="cancel") return tx("fingerprint cancelled — use PIN/pattern","Fingerprint cancelled. Use your PIN or pattern.");
+  if(n==="invalidated") return tx("ur phone’s fingerprints changed 🔄 log in with PIN & set it up again","Your phone’s fingerprints changed. Unlock with your PIN and set fingerprint up again.");
+  if(n==="none") return tx("fingerprint isn’t set up on this phone","Fingerprint isn’t set up on this device.");
+  if(n==="noprf") return tx("this phone can’t do secure fingerprint unlock 😕 use PIN/pattern","This device doesn’t support secure fingerprint unlock. Use PIN or pattern.");
+  if(n==="NotAllowedError") return tx("fingerprint cancelled or blocked here 🤷 use PIN/pattern","Fingerprint was cancelled or isn’t allowed here. Use PIN or pattern.");
+  if(n==="SecurityError"||n==="NotSupportedError") return tx("fingerprint isn’t allowed in this view 😕","Fingerprint isn’t available in this view.");
+  return tx("fingerprint didn’t work 😵 try PIN","Fingerprint didn’t work. Try your PIN.");
+}
+async function bioAssert(bios){
+  const a=await navigator.credentials.get({publicKey:{challenge:rnd(32), allowCredentials:bios.map(b=>({type:"public-key", id:unb64(b.credId)})), userVerification:"required", timeout:60000,
+    extensions:{prf:{evalByCredential:Object.fromEntries(bios.map(b=>[b.credIdUrl, {first:unb64(b.salt)}]))}}}});
+  const first=a.getClientExtensionResults().prf?.results?.first; if(!first) throw {code:"noprf"};
+  return {id:b64(a.rawId), out:new Uint8Array(first)};
+}
+const b64url=s=>s.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function bioUnlock(){
+  if(NATIVE){ try{ return {raw:unb64(await nativeCall("bioUnlock"))}; }catch(e){ if(e&&e.code==="invalidated") YaadNative.bioRemove(); throw e; } }
+  const id=ls.get("yaad.bioId",null); const bios=(S.settings.vault.bios||[]).filter(b=>b.credId===id);
+  if(!bios.length) throw {code:"noprf"};
+  const {id:got,out}=await bioAssert(bios); const b=bios.find(x=>x.credId===got)||bios[0];
+  const r=await dec(b.box, await keyFromRaw(out)); return {raw:unb64(r.k)};
+}
+async function bioEnroll(){
+  if(NATIVE){ await nativeCall("bioEnroll", b64(S.raw)); ls.set("yaad.loginTab","bio"); return; }
+  const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32), rp:{name:"Yaad"}, user:{id:rnd(16), name:"yaad", displayName:"Yaad notes"},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}], authenticatorSelection:{authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred"}, timeout:60000, extensions:{prf:{}}}});
+  const ext=cred.getClientExtensionResults(); if(!ext.prf || ext.prf.enabled===false) throw {code:"noprf"};
+  const credId=b64(cred.rawId); const entry={credId, credIdUrl:b64url(credId), salt:b64(rnd(32)), added:Date.now(), device:(navigator.userAgentData?.platform||navigator.platform||"device")};
+  const {out}=await bioAssert([entry]);
+  entry.box=await enc({k:b64(S.raw)}, await keyFromRaw(out));
+  const v={...S.settings.vault, bios:[...(S.settings.vault.bios||[]).filter(b=>b.credId!==ls.get("yaad.bioId",null)), entry]};
+  await saveSettings({...S.settings, vault:v}); ls.set("yaad.bioId", credId); ls.set("yaad.loginTab","bio");
+}
+
+/* ---- setup / change flows ---- */
+function flowShell(title, sub, step, total, canCancel){
+  return `<div class="lk">${canCancel?`<button class="iconbtn lk-x" id="lkX" aria-label="Cancel">✕</button>`:""}
+    <div class="lk-brand">${brandHTML()}</div>
+    ${total>1?`<div class="lk-steps">${Array.from({length:total},(_, i)=>`<i class="${i<step?"f":""}"></i>`).join("")}</div>`:""}
+    <div class="lk-title">${title}</div><div class="lk-sub">${sub}</div>
+    <div class="lk-body" id="lkBody"></div><div class="lk-err" id="lkErr"></div><div id="lkFoot"></div></div>`;
+}
+function startFlow(mode){
+  // mode: first | change | pattern | bio
+  closeAllSheets();
+  GATE.ctx={mode}; const steps = mode==="first"?["pin","pin2","pattern"].concat(BIO.ok?["bio"]:[]) : mode==="change"?["pin","pin2"].concat(S.settings.vault.pattern?["pattern"]:[]).concat(bioEnrolledHere()?["bio"]:[]) : [mode];
+  GATE.ctx.steps=steps; flowStep(0);
+}
+function flowDone(){
+  const first=GATE.ctx&&GATE.ctx.mode==="first"; hideLock(); updateLockBtn(); render(); runThens();
+  toast(first?tx("all set 🔐 ur brain is locked & loaded","You’re all set — Yaad is locked with your PIN"):tx("updated 🔐","Security updated")); if(isGZ()) confetti();
+}
+function flowStep(i){
+  const C=GATE.ctx; const steps=C.steps; if(i>=steps.length) return flowDone();
+  const st=steps[i]; GATE.view="setup-"+st; const cancel=C.mode!=="first";
+  const total=steps.length, n=i+1;
+  const T={
+    pin:[tx(C.mode==="change"?"pick a new PIN 🔢":"create ur PIN 🔢", C.mode==="change"?"Choose a new PIN":"Create a PIN"), tx("4–8 digits. this unlocks yaad AND encrypts ur passwords 🔐","4–8 digits. It unlocks Yaad and encrypts your passwords and private notes.")],
+    pin2:[tx("one more time 👀","Confirm your PIN"), tx("type it again so we know u meant it","Enter the same PIN again.")],
+    pattern:[tx("draw a pattern ✍️","Draw an unlock pattern"), tx("optional — a faster way in. connect 4+ dots","Optional — a quicker way to unlock. Connect at least 4 dots.")],
+    pattern2:[tx("draw it again 👀","Confirm your pattern"), tx("same pattern pls","Draw the same pattern again.")],
+    bio:[tx("use ur fingerprint? 👆","Unlock with fingerprint?"), tx("optional — works on this device only. ur PIN still works too","Optional — works on this device only. Your PIN still works.")],
+  }[st];
+  const el=showLock(flowShell(T[0],T[1],n,total,cancel));
+  if(cancel) el.querySelector("#lkX").onclick=()=>{ hideLock(); if(!unlocked()) gate(); };
+  const body=el.querySelector("#lkBody"), err=el.querySelector("#lkErr"), foot=el.querySelector("#lkFoot");
+  const shake=m=>{ err.textContent=m; const lk=el.querySelector(".lk"); lk.classList.remove("shake"); void lk.offsetWidth; lk.classList.add("shake"); };
+  const skipBtn=(label)=>{ foot.innerHTML=`<button class="lk-link" id="lkSkip">${label||tx("skip for now →","Skip for now")}</button>`; foot.querySelector("#lkSkip").onclick=()=>flowStep(i+1); };
+  if(st==="pin"){
+    pinPad(body,{onDone:p=>{ C.pin=p; flowStep(i+1); }, okLabel:tx("next →","Next")});
+  } else if(st==="pin2"){
+    pinPad(body,{onDone:async p=>{
+      if(p!==C.pin){ shake(tx("PINs don’t match 🙅 try again","PINs don’t match. Start again.")); setTimeout(()=>flowStep(i-1),900); return; }
+      err.textContent=tx("locking things down… 🔐","Securing…");
+      const salt=newSalt(); const raw=await deriveRaw(p,salt); const key=await keyFromRaw(raw); const check=await enc({ok:"yaad"},key);
+      if(C.mode==="change"){
+        const items=[...S.notes.values()].filter(x=>x.enc); const re=[];
+        for(const x of items){ try{ re.push({...x, enc:await enc(await dec(x.enc),key)}); }catch{} }
+        await saveSettings({...S.settings, vault:{salt, check, len:p.length}});
+        for(const x of re) persist(x.id,x);
+      } else {
+        await saveSettings({...(S.settings||{}), vault:{salt, check, len:p.length}});
+      }
+      S.key=key; S.raw=raw; S.decCache.clear(); touch(); updateLockBtn(); flowStep(i+1);
+    }, okLabel:tx("confirm ✓","Confirm")});
+  } else if(st==="pattern"){
+    if(C.mode!=="pattern") skipBtn(); 
+    patternPad(body, async seq=>{ if(seq.length<4){ err.textContent=tx("connect at least 4 dots ✨","Connect at least 4 dots"); return "err"; } C.pat=seq.join("-"); setTimeout(()=>{ C.steps.splice(i+1,0,"pattern2"); flowStep(i+1); },250); return "ok"; });
+  } else if(st==="pattern2"){
+    patternPad(body, async seq=>{
+      if(seq.join("-")!==C.pat){ shake(tx("doesn’t match 🙅 draw a new one","Patterns don’t match. Try again.")); setTimeout(()=>{ C.steps.splice(i,1); flowStep(i-1); },800); return "err"; }
+      err.textContent=tx("saving… ✨","Saving…");
+      const salt=newSalt(); const pk=await keyFromRaw(await deriveRaw("pat:"+C.pat, salt)); const box=await enc({k:b64(S.raw)},pk);
+      await saveSettings({...S.settings, vault:{...S.settings.vault, pattern:{salt, box}}}); ls.set("yaad.loginTab","pattern");
+      setTimeout(()=>flowStep(i+1),300); return "ok"; });
+  } else if(st==="bio"){
+    body.innerHTML=`<button class="bio-btn" id="bioGo"><span>👆</span>${tx("set up fingerprint","Set up fingerprint")}</button>`;
+    if(C.mode!=="bio") skipBtn();
+    body.querySelector("#bioGo").onclick=async()=>{ err.textContent=tx("follow ur phone’s prompt 👆","Follow your device’s prompt…");
+      try{ await bioEnroll(); flowStep(i+1); }
+      catch(e){ err.textContent=bioErrMsg(e); if(C.mode!=="bio") skipBtn(tx("continue without it →","Continue without fingerprint")); } };
+  }
+}
+
+/* ---- forgot ---- */
+function showForgot(){
+  GATE.view="forgot";
+  const encCount=[...S.notes.values()].filter(n=>n.enc).length;
+  const el=showLock(`<div class="lk"><div class="lk-brand">${brandHTML()}</div>
+    <div class="lk-title">${tx("forgot ur PIN? 😭","Forgot your PIN?")}</div>
+    <div class="lk-sub" style="text-align:left">${tx("try ur pattern or fingerprint first if u set one up.","Try your pattern or fingerprint first if you set one up.")}<br><br>
+    ${tx("ur passwords & private notes are encrypted with ur PIN — <b>nobody can recover them, not even us</b>.","Your passwords and private notes are encrypted with your PIN — <b>they can’t be recovered by anyone</b>.")}
+    ${tx(`resetting deletes those <b>${encCount}</b> locked item(s) and lets u set a new PIN. ur normal notes stay.`,`Resetting deletes those <b>${encCount}</b> locked item(s) and lets you set a new PIN. Your other notes are kept.`)}</div>
+    <input class="in" id="rsTxt" placeholder="${tx("type RESET to confirm","Type RESET to confirm")}" style="text-align:center;max-width:260px" autocomplete="off">
+    <button class="btn danger" id="rsGo" style="width:100%;max-width:260px">${tx("reset lock","Reset lock")}</button>
+    <button class="lk-link" id="rsBack">${tx("← nvm, take me back","← Back")}</button></div>`);
+  el.querySelector("#rsBack").onclick=()=>showLogin();
+  el.querySelector("#rsGo").onclick=async()=>{
+    if(el.querySelector("#rsTxt").value.trim().toUpperCase()!=="RESET"){ el.querySelector("#rsTxt").focus(); return; }
+    for(const n of [...S.notes.values()].filter(n=>n.enc)) persist(n.id,null);
+    const st={...S.settings}; delete st.vault; await saveSettings(st); ls.set("yaad.bioId",null); ls.set("yaad.lockout",0); S.fails=0; if(NATIVE) try{YaadNative.bioRemove()}catch{}
+    startFlow("first");
+  };
+}
+
+/* ---- security menu ---- */
+function securityMenu(){
+  const v=S.settings?.vault||{}; const bioHere=bioEnrolledHere();
+  sheet(`<div class="sheethead"><h2>${tx("login & security 🔐","Login & security")}</h2><button class="iconbtn" data-x>✕</button></div><div class="menu">
+    <button class="mi" data-a="pin">🔢 <span>${tx("change PIN","Change PIN")}<small>${tx("re-encrypts all ur secrets","Re-encrypts all your secrets")}</small></span></button>
+    <button class="mi" data-a="pat">✍️ <span>${v.pattern?tx("change pattern","Change pattern"):tx("set up pattern","Set up pattern")}<small>${v.pattern?tx("pattern is on ✓","Pattern unlock is on"):tx("draw to unlock","Draw a pattern to unlock")}</small></span></button>
+    ${v.pattern?`<button class="mi" data-a="patoff">🚫 <span>${tx("turn off pattern","Turn off pattern")}</span></button>`:""}
+    ${BIO.ok?`<button class="mi" data-a="bio">👆 <span>${bioHere?tx("redo fingerprint","Re-register fingerprint"):tx("set up fingerprint","Set up fingerprint")}<small>${bioHere?tx("fingerprint is on for this device ✓","On for this device"):tx("this device only","This device only")}</small></span></button>`
+      :`<div class="mi" style="opacity:.6">👆 <span>${tx("fingerprint","Fingerprint")}<small>${tx("not available in this browser/view","Not available in this browser or view")}</small></span></div>`}
+    ${bioHere?`<button class="mi" data-a="biooff">🚫 <span>${tx("turn off fingerprint here","Turn off fingerprint on this device")}</span></button>`:""}
+    <div style="padding:14px 6px 4px;font-weight:700">${tx("auto-lock after","Auto-lock after")}</div>
+    <div class="segs">${[1,5,15,30].map(m=>`<button class="btn sm ${AUTOLOCK_MIN===m?"on":""}" data-al="${m}">${m} min</button>`).join("")}</div>
+    <button class="mi" data-a="lock" style="margin-top:10px">🔒 <span>${tx("lock now","Lock now")}</span></button></div>`,
+  (el,close)=>{ el.querySelector("[data-x]").onclick=close; const on=(a,f)=>{const b=el.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>{close();f();};};
+    on("pin",()=>startFlow("change")); on("pat",()=>startFlow("pattern")); on("bio",()=>startFlow("bio")); on("lock",lockApp);
+    on("patoff",async()=>{ const vv={...S.settings.vault}; delete vv.pattern; await saveSettings({...S.settings, vault:vv}); ls.set("yaad.loginTab","pin"); toast(tx("pattern off","Pattern turned off")); });
+    on("biooff",async()=>{ if(NATIVE){ YaadNative.bioRemove(); ls.set("yaad.loginTab","pin"); toast(tx("fingerprint off","Fingerprint turned off")); return; } const id=ls.get("yaad.bioId",null); const vv={...S.settings.vault, bios:(S.settings.vault.bios||[]).filter(b=>b.credId!==id)}; await saveSettings({...S.settings, vault:vv}); ls.set("yaad.bioId",null); toast(tx("fingerprint off","Fingerprint turned off")); });
+    el.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>{ AUTOLOCK_MIN=+b.dataset.al; ls.set("yaad.autolock",AUTOLOCK_MIN); el.querySelectorAll("[data-al]").forEach(x=>x.classList.toggle("on",x===b)); });
+  });
+}
+
+/* ---------- new / open ---------- */
+$("#fab").onclick=()=>{
+  sheet(`<div class="sheethead"><h2>${tx("what we saving? ✨","What do you want to save?")}</h2><button class="iconbtn" data-x>✕</button></div>
+    <div class="typegrid">${S.dict?`<button class="typebtn voice" data-voice><span class="e">🎙️</span><span><b>${tx("voice note","Voice note")}</b><small>${tx("just talk, we’ll type it for u","Speak and it types for you")}</small></span></button>`:""}${Object.entries(TYPES).map(([k,v])=>`<button class="typebtn" data-t="${k}" style="background:var(--c-${({note:"blue",idea:"yellow",password:"purple",personal:"pink",reminder:"orange",kept:"green"})[k]})"><span class="e">${v.e}</span><b>${v.n}</b><small>${tx(v.d,v.dc)}</small></button>`).join("")}</div>`,
+  (el,close)=>{ el.querySelector("[data-x]").onclick=close;
+    el.querySelectorAll(".typebtn[data-t]").forEach(b=>b.onclick=()=>{close(); newNote(b.dataset.t);});
+    const v=el.querySelector("[data-voice]"); if(v) v.onclick=()=>{ dictStart(); close(); S.pendingMic="fBody"; newNote("note"); }; });
+};
+function newNote(type){
+  const n={id:uidGen(), type, title:"", body:"", color:type==="idea"?"yellow":type==="password"?"blue":type==="personal"?"purple":type==="reminder"?"orange":type==="kept"?"green":"none",
+    pinned:false, tags:[], created:Date.now(), updated:Date.now()};
+  if(type==="reminder"){ const d=new Date(Date.now()+60*60000); d.setMinutes(0); n.due=toLocalInput(d); n.repeat="none"; }
+  if(SECRET_TYPES.has(type)) return askUnlock(()=>editor(n,true));
+  editor(n,true);
+}
+async function openNote(id){
+  const n=S.notes.get(id); if(!n) return;
+  if(n.trashed) return trashActions(n);
+  if(isSecret(n)) return askUnlock(()=>editor(n,false));
+  editor(n,false);
+}
+function trashActions(n){
+  sheet(`<div class="sheethead"><h2>${esc(n.title||"Untitled")}</h2><button class="iconbtn" data-x>✕</button></div>
+    <div class="menu"><button class="mi" data-a="restore">♻️ Restore</button><button class="mi" data-a="del" style="color:var(--danger)">🗑 Delete forever</button></div>`,
+  (el,close)=>{ el.querySelector("[data-x]").onclick=close;
+    el.querySelector('[data-a=restore]').onclick=()=>{close(); delete n.trashed; delete n.trashedAt; saveNote({...n}); toast("Restored");};
+    el.querySelector('[data-a=del]').onclick=()=>{close(); persist(n.id,null); toast("Deleted forever");}; });
+}
+
+/* ---------- editor ---------- */
+async function editor(orig, isNew){
+  const n=JSON.parse(JSON.stringify(orig));
+  let secretData={username:"",password:"",url:"",notes:"",body:""};
+  if(isSecret(n)&&n.enc){ try{ secretData={...secretData, ...(await dec(n.enc))}; }catch{ toast("Couldn’t decrypt this item"); return; } }
+  else if(n.type==="personal"||n.locked){ secretData.body=n.body||""; }
+  const t=TYPES[n.type];
+  const colorSw=COLORS.map(c=>`<button class="sw ${(n.color||"none")===c?"on":""}" data-col="${c}" style="background:var(--c-${c})" title="${c}">${c==="none"?"∅":""}</button>`).join("");
+  let fields="";
+  if(n.type==="password"){
+    fields=`<label class="f">Website / App</label><input class="in" id="fSite" value="${esc(n.site||"")}" placeholder="e.g. Gmail, SBI netbanking">
+      <label class="f">Username / Email</label><input class="in" id="fUser" value="${esc(secretData.username)}" autocomplete="off">
+      <label class="f">Password</label><div class="pwbox"><input class="in" id="fPw" type="password" value="${esc(secretData.password)}" autocomplete="new-password">
+      <button class="btn sm" id="pwShow" type="button">👁</button><button class="btn sm" id="pwCopy" type="button">📋</button><button class="btn sm" id="pwGen" type="button" title="Generate">🎲</button></div>
+      <div class="strength"><i id="pwBar"></i></div><div class="strlabel" id="pwLbl"></div>
+      <label class="f">Link</label><input class="in" id="fUrl" value="${esc(secretData.url)}" placeholder="https://…" inputmode="url">
+      <label class="f">Notes (security Q&A, PIN hints…)</label><textarea class="in" id="fNotes" style="min-height:80px">${esc(secretData.notes)}</textarea>`;
+  } else if(n.type==="kept"){
+    fields=`<label class="f">What</label><input class="in" id="fItem" value="${esc(n.item||"")}" placeholder="e.g. Passport, spare car key">
+      <label class="f">Where I kept it</label><input class="in" id="fLoc" value="${esc(n.location||"")}" placeholder="e.g. Bedroom cupboard, top shelf, blue file">
+      <label class="f">Photo of the spot (optional)</label><input type="file" accept="image/*" id="fPhoto" class="in">
+      <img class="photo ${n.photo?"":"hidden"}" id="photoPrev" src="${n.photo||""}" alt=""><button class="btn sm ghost ${n.photo?"":"hidden"}" id="photoDel" style="margin-top:6px">Remove photo</button>
+      <label class="f">Notes</label><textarea class="in" id="fBody" style="min-height:80px">${esc(n.body||"")}</textarea>`;
+  } else {
+    const isPriv = n.type==="personal"||n.locked;
+    fields=`${n.type==="reminder"?`<div class="row"><div style="flex:1.4"><label class="f">When</label><input class="in" type="datetime-local" id="fDue" value="${esc(n.due||"")}"></div>
+      <div style="flex:1"><label class="f">Repeat</label><select class="in" id="fRep">${["none","daily","weekly","monthly","yearly"].map(r=>`<option ${n.repeat===r?"selected":""}>${r}</option>`).join("")}</select></div></div>`:""}
+      <label class="f">${n.type==="idea"?"The idea":"Details"}</label><textarea class="in" id="fBody" placeholder="${n.type==="idea"?"What if…":"Start typing…"}">${esc(isPriv?secretData.body:(n.body||""))}</textarea>
+      ${(n.type==="note"||n.type==="idea")?`<label class="f">Checklist</label><div id="cl"></div><button class="btn sm ghost" id="clAdd" type="button">＋ Add item</button>`:""}`;
+  }
+  const html=`<div class="sheethead"><span style="font-size:22px">${t.e}</span><h2>${isNew?"New "+t.n:t.n}</h2>
+    <button class="iconbtn" id="ePin" title="Pin">${n.pinned?"📌":"📍"}</button><button class="iconbtn" id="eMore" title="More">⋯</button><button class="iconbtn" data-x>✕</button></div>
+    <input class="titlein" id="fTitle" value="${esc(n.title||"")}" placeholder="${n.type==="password"?"Title (e.g. Gmail – personal)":n.type==="kept"?"Title (optional)":"Title"}">
+    ${fields}
+    <label class="f">Tags</label><input class="in" id="fTags" value="${esc((n.tags||[]).join(", "))}" placeholder="work, family, bank">
+    <label class="f">Color</label><div class="swatches" id="eSw">${colorSw}</div>
+    ${n.type==="note"||n.type==="idea"?`<div class="toggle"><span>🔒 Lock this note<small>Encrypt with your vault PIN</small></span><button class="switch ${n.locked?"on":""}" id="eLock" type="button"></button></div>`:""}
+    ${n.type==="reminder"&&!isNew?`<div class="toggle"><span>✓ Mark as done<small>${n.repeat&&n.repeat!=="none"?"Repeating: moves to next date":"Hides from due list"}</small></span><button class="switch ${n.done?"on":""}" id="eDone" type="button"></button></div>`:""}
+    ${n.type==="reminder"&&NATIVE?`<p style="font-size:12.5px;color:var(--muted)">${tx("🔔 ur phone will ping u at this time","🔔 You’ll get a notification on this phone at this time.")}</p>`:""}${n.type==="reminder"&&!NATIVE?`<p style="font-size:12.5px;color:var(--muted)">Want a phone alert? <a id="gcal" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Add to Google Calendar ↗</a></p>`:""}
+    <div style="font-size:11.5px;color:var(--muted);margin-top:10px">${isNew?"":"Edited "+new Date(n.updated).toLocaleString()}</div>
+    <div class="footbar"><button class="btn ghost" data-x2>${tx("nvm","Cancel")}</button><button class="btn primary" id="eSave">${tx("save it ✨","Save")}</button></div>`;
+  sheet(html,(el,close)=>{
+    const g=s=>el.querySelector(s);
+    attachMics(el, ["fTitle","fItem","fLoc","fSite","fBody","fNotes"]);
+    el.closest(".scrim")._onClose=()=>{ if(MIC.target && el.contains(MIC.target.el)) { MIC.target=null; if(S.dict&&S.dict.active()) S.dict.stop().catch(()=>{}); } };
+    let dirty=false; el.addEventListener("input",()=>dirty=true);
+    const tryClose=()=>{ if(dirty) confirmBox("Discard changes?","Your edits will be lost.","Discard",close); else close(); };
+    g("[data-x]").onclick=tryClose; g("[data-x2]").onclick=tryClose;
+    g("#ePin").onclick=()=>{n.pinned=!n.pinned; g("#ePin").textContent=n.pinned?"📌":"📍"; dirty=true;};
+    g("#eSw").querySelectorAll(".sw").forEach(b=>b.onclick=()=>{n.color=b.dataset.col; g("#eSw").querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x===b)); g(".sheet")?.style; dirty=true;});
+    if(g("#eLock")) g("#eLock").onclick=()=>{ const on=!g("#eLock").classList.contains("on"); const flip=()=>{g("#eLock").classList.toggle("on",on); n.locked=on; dirty=true;}; if(on && !unlocked()) askUnlock(flip); else flip(); };
+    if(g("#eDone")) g("#eDone").onclick=()=>{ g("#eDone").classList.toggle("on"); dirty=true; };
+    // checklist
+    let cl=JSON.parse(JSON.stringify(n.checklist||[]));
+    const renderCl=()=>{ const box=g("#cl"); if(!box) return;
+      box.innerHTML=cl.map((c,i)=>`<div class="cl-item"><input type="checkbox" data-i="${i}" ${c.d?"checked":""}><input type="text" class="in" data-t="${i}" value="${esc(c.t)}" placeholder="Item"><button class="btn sm" data-del="${i}" type="button">✕</button></div>`).join("");
+      box.querySelectorAll("[data-i]").forEach(x=>x.onchange=()=>{cl[x.dataset.i].d=x.checked;dirty=true});
+      box.querySelectorAll("[data-t]").forEach(x=>{x.oninput=()=>{cl[x.dataset.t].t=x.value}; x.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();cl.splice(+x.dataset.t+1,0,{t:"",d:false});renderCl();box.querySelector(`[data-t="${+x.dataset.t+1}"]`)?.focus();}}});
+      box.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{cl.splice(+x.dataset.del,1);renderCl();dirty=true});
+    };
+    renderCl(); if(g("#clAdd")) g("#clAdd").onclick=()=>{cl.push({t:"",d:false});renderCl();g("#cl").querySelector(`[data-t="${cl.length-1}"]`)?.focus();};
+    // password tools
+    if(n.type==="password"){
+      const pw=g("#fPw"), bar=g("#pwBar");
+      const str=()=>{ const v=pw.value; let s=0; if(v.length>=8)s++; if(v.length>=12)s++; if(/[A-Z]/.test(v)&&/[a-z]/.test(v))s++; if(/\d/.test(v))s++; if(/[^A-Za-z0-9]/.test(v))s++;
+        bar.style.width=Math.max(4,s/5*100)+"%"; bar.style.background=["#ff3b3b","#ff3b3b","#ff8a00","#ffd400","#c6ff3d","#00c26e"][s]; g("#pwLbl").textContent=v?(isGZ()?["💀 so weak","💀 so weak","😬 mid","🙂 decent","💪 strong","🔥 unhackable vibes"]:["Very weak","Very weak","Weak","Fair","Strong","Very strong"])[s]:""; };
+      pw.oninput=str; str();
+      g("#pwShow").onclick=()=>{pw.type=pw.type==="password"?"text":"password"};
+      g("#pwCopy").onclick=()=>copy(pw.value,tx("password copied 📋","Password copied"));
+      g("#pwGen").onclick=()=>{ const cs="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*?"; const a=crypto.getRandomValues(new Uint32Array(16));
+        pw.value=[...a].map(x=>cs[x%cs.length]).join(""); pw.type="text"; str(); dirty=true; };
+    }
+    // photo
+    if(n.type==="kept"){
+      g("#fPhoto").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ n.photo=await compress(f); g("#photoPrev").src=n.photo; g("#photoPrev").classList.remove("hidden"); g("#photoDel").classList.remove("hidden"); dirty=true; }catch{ toast("Couldn’t read that image"); } };
+      g("#photoDel").onclick=()=>{ delete n.photo; g("#photoPrev").classList.add("hidden"); g("#photoDel").classList.add("hidden"); dirty=true; };
+    }
+    if(g("#gcal")) g("#gcal").onclick=()=>{ const v=g("#fDue").value; if(!v){toast("Set a date first");return false;} g("#gcal").href=gcalLink({title:g("#fTitle").value,body:g("#fBody").value,due:v,repeat:g("#fRep").value}); };
+    // more menu
+    g("#eMore").onclick=()=>moreMenu(n,isNew,close);
+    // save
+    g("#eSave").onclick=async()=>{
+      if(S.dict&&S.dict.active()){ try{ await S.dict.stop(); }catch{} }
+      n.title=g("#fTitle").value.trim();
+      n.tags=g("#fTags").value.split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean);
+      if(n.type==="password"){
+        n.site=g("#fSite").value.trim();
+        if(!n.title) n.title=n.site||"Password";
+        n.enc=await enc({username:g("#fUser").value, password:g("#fPw").value, url:g("#fUrl").value.trim(), notes:g("#fNotes").value});
+      } else if(n.type==="kept"){
+        n.item=g("#fItem").value.trim(); n.location=g("#fLoc").value.trim(); n.body=g("#fBody").value;
+        if(!n.item&&!n.location&&!n.title){toast("Add what & where");return}
+      } else {
+        const body=g("#fBody").value;
+        if(n.type==="reminder"){ n.due=g("#fDue").value; n.repeat=g("#fRep").value;
+          if(g("#eDone")){ const d=g("#eDone").classList.contains("on");
+            if(d && n.repeat!=="none" && n.due){ n.due=nextDue(n.due,n.repeat); n.done=false; toast("Next: "+fmtDue(new Date(n.due))); } else n.done=d; } }
+        if(n.type==="note"||n.type==="idea") n.checklist=cl.filter(c=>c.t.trim());
+        if(n.type==="personal"||n.locked){
+          if(!unlocked()){ return askUnlock(()=>g("#eSave").click()); }
+          n.enc=await enc({body}); n.body="";
+        } else { n.body=body; delete n.enc; }
+        if(!n.title && !body.trim() && !(n.checklist||[]).length){ close(); if(!isNew){ toast("Empty note — not saved"); } return; }
+      }
+      S.decCache.delete(n.id);
+      saveNote(n); close(); toast(isNew?tx("saved ✨ slay","Saved"):tx("updated 💅","Updated")); if(isNew&&isGZ()) confetti();
+    };
+    if(isNew) setTimeout(()=>{ (g("#fItem")||g("#fSite")||g("#fTitle")).focus(); },120);
+  });
+}
+function moreMenu(n,isNew,closeEditor){
+  sheet(`<div class="sheethead"><h2>More</h2><button class="iconbtn" data-x>✕</button></div><div class="menu">
+    ${isNew?"":`<button class="mi" data-a="dup">📄 Duplicate</button>`}
+    ${isNew?"":`<button class="mi" data-a="arch">${n.archived?"📤 Unarchive":"🗄 Archive"}</button>`}
+    ${isSecret(n)||isNew?"":`<button class="mi" data-a="share">📋 Copy as text</button>`}
+    ${isNew?"":`<button class="mi" data-a="trash" style="color:var(--danger)">🗑 Move to trash</button>`}
+    ${isNew?`<p style="color:var(--muted)">Save the item first to see more options.</p>`:""}</div>`,
+  (el,close)=>{ el.querySelector("[data-x]").onclick=close; const on=(a,f)=>{const b=el.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>{close();f();};};
+    on("dup",()=>{ const o=S.notes.get(n.id); if(!o) return; const c={...JSON.parse(JSON.stringify(o)), id:uidGen(), title:(o.title||"")+" (copy)", created:Date.now(), pinned:false}; saveNote(c); closeEditor(); toast("Duplicated"); });
+    on("arch",()=>{ const o={...S.notes.get(n.id)}; o.archived=!o.archived; saveNote(o); closeEditor(); toast(o.archived?"Archived":"Unarchived"); });
+    on("share",()=>{ const o=S.notes.get(n.id); const txt=[o.title,o.item&&(o.item+" → "+o.location),o.body,(o.checklist||[]).map(c=>(c.d?"[x] ":"[ ] ")+c.t).join("\n")].filter(Boolean).join("\n\n"); copy(txt,"Copied to clipboard"); });
+    on("trash",()=>{ const o={...S.notes.get(n.id), trashed:true, trashedAt:Date.now(), pinned:false}; saveNote(o); closeEditor();
+      toast(tx("yeeted to trash 🗑","Moved to trash"),tx("undo","Undo"),()=>{ const r={...S.notes.get(n.id)}; delete r.trashed; delete r.trashedAt; saveNote(r); }); });
+  });
+}
+function compress(file){
+  return new Promise((res,rej)=>{ const img=new Image(); const url=URL.createObjectURL(file);
+    img.onload=()=>{ let max=900, q=.7, out;
+      for(let i=0;i<6;i++){ const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=img.width*s; c.height=img.height*s;
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height); out=c.toDataURL("image/jpeg",q); if(out.length<150000) break; max*=.8; q-=.08; }
+      URL.revokeObjectURL(url); res(out); };
+    img.onerror=rej; img.src=url; });
+}
+
+/* ---------- main menu: backup, import, archive, trash ---------- */
+$("#menuBtn").onclick=()=>{
+  const c=counts();
+  sheet(`<div class="sheethead"><h2>${tx("the menu ☰","Menu")}</h2><button class="iconbtn" data-x>✕</button></div><div class="stylepick"><button class="stylecard genz ${isGZ()?"on":""}" data-style="genz"><div class="pv"></div><b>Gen-Z</b><small>bold, loud, fun</small></button>
+      <button class="stylecard classic ${isGZ()?"":"on"}" data-style="classic"><div class="pv"></div><b>Classic</b><small>clean & calm</small></button></div>
+    <div class="segs"><button class="btn sm ${LAYOUT==="cards"?"on":""}" data-lay="cards">▦ ${tx("cards","Cards")}</button><button class="btn sm ${LAYOUT==="list"?"on":""}" data-lay="list">▤ ${tx("list","List")}</button>
+      <button class="btn sm ${document.documentElement.dataset.theme==="dark"?"":"on"}" data-th="light">☀️</button><button class="btn sm ${document.documentElement.dataset.theme==="dark"?"on":""}" data-th="dark">🌙</button></div>
+    <div class="menu">
+    <button class="mi" data-a="archive">🗄 Archive <span class="n" style="color:var(--muted)">(${c.archive})</span></button>
+    <button class="mi" data-a="trash">🗑 Trash <span style="color:var(--muted)">(${c.trash})</span></button>
+    <button class="mi" data-a="export">⬇️ <span>Backup all notes<small>Download a .json file (secrets stay encrypted)</small></span></button>
+    <button class="mi" data-a="copyb">📋 <span>Copy backup text<small>If download isn’t allowed, paste this into a safe place</small></span></button>
+    <label class="mi" style="display:flex;gap:12px;padding:14px 6px;border-bottom:1px solid var(--line);font-weight:600;cursor:pointer">⬆️ <span>Restore from backup<small style="display:block;font-weight:400;color:var(--muted);font-size:12px">Merges a backup file into your notes</small></span><input type="file" accept=".json,application/json" id="imp" class="hidden"></label>
+    <button class="mi" data-a="sec">🔐 <span>${tx("login & security","Login & security")}<small>${tx("PIN, pattern, fingerprint, auto-lock","PIN, pattern, fingerprint, auto-lock")}</small></span></button>
+    <div style="padding:14px 6px;font-size:12.5px;color:var(--muted);line-height:1.5">
+      <span class="syncdot ${S.mode==="cloud"?"ok":"local"}"></span> ${S.mode==="cloud"?"Synced to your private cloud space — only you can see it.":NATIVE?"Saved privately on this phone. Back up now and then so a lost phone doesn’t mean lost notes.":"Saving on this device only."}<br>
+      Locks after ${AUTOLOCK_MIN} min idle. ${c.all} active items.</div></div>`,
+  (el,close)=>{ el.querySelector("[data-x]").onclick=close; const on=(a,f)=>{const b=el.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>{close();f();};};
+    el.querySelectorAll("[data-style]").forEach(b=>b.onclick=()=>{ applyStyle(b.dataset.style); el.querySelectorAll("[data-style]").forEach(x=>x.classList.toggle("on",x===b)); el.querySelector("h2").textContent=tx("the menu ☰","Menu"); });
+    el.querySelectorAll("[data-lay]").forEach(b=>b.onclick=()=>{ applyLayout(b.dataset.lay); el.querySelectorAll("[data-lay]").forEach(x=>x.classList.toggle("on",x===b)); });
+    el.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{ applyTheme(b.dataset.th); el.querySelectorAll("[data-th]").forEach(x=>x.classList.toggle("on",x===b)); });
+    on("archive",()=>{S.filter="archive";render()}); on("trash",()=>{S.filter="trash";render()});
+    on("export",doExport); on("copyb",()=>copy(backupJSON(),"Backup copied"));
+    on("sec",securityMenu);
+    el.querySelector("#imp").onchange=e=>{ const f=e.target.files[0]; if(!f) return; close(); f.text().then(doImport).catch(()=>toast("Couldn’t read file")); };
+  });
+};
+function backupJSON(){ return JSON.stringify({app:"yaad",version:1,exported:new Date().toISOString(),settings:S.settings,notes:[...S.notes.values()]},null,1); }
+async function doExport(){
+  let dl=null; try{ dl=await claude.use("downloads"); }catch{}
+  const name="yaad-backup-"+new Date().toISOString().slice(0,10)+".json";
+  if(!dl){ copy(backupJSON(),"Download unavailable — backup copied instead"); return; }
+  try{ await dl.save({filename:name, data:backupJSON()}); toast("Backup saved"); }catch{ toast("Download cancelled"); }
+}
+function askBackupPin(vault){
+  return new Promise(resolve=>{
+    let done=false; const fin=v=>{ if(done) return; done=true; resolve(v); };
+    sheet(`<div class="sheethead"><h2>${tx("backup PIN 🔐","PIN for this backup")}</h2><button class="iconbtn" data-x>✕</button></div>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">${tx("this backup’s passwords are locked with the PIN u used back then. type it so we can move them into ur current vault.","The passwords in this backup are locked with the PIN you used when you made it. Enter that PIN to move them into your current vault.")}</p>
+      <div class="pinpad"><input class="in" type="password" inputmode="numeric" id="bpin" placeholder="${tx("old PIN","Old PIN")}" autocomplete="off"><div class="err" id="berr"></div>
+      <button class="btn primary" id="bok" style="width:100%;max-width:260px">${tx("unlock backup","Unlock backup")}</button>
+      <button class="btn ghost" id="bskip" style="width:100%;max-width:260px">${tx("skip locked items","Skip locked items")}</button></div>`,
+    (el,close)=>{
+      el.closest(".scrim")._onClose=()=>fin(null);
+      el.querySelector("[data-x]").onclick=close; el.querySelector("#bskip").onclick=close;
+      const inp=el.querySelector("#bpin"); setTimeout(()=>inp.focus(),100);
+      const go=async()=>{ const er=el.querySelector("#berr"); er.textContent=tx("checking…","Checking…");
+        try{ const k=await deriveKey(inp.value, vault.salt); const r=await dec(vault.check,k); if(r.ok!=="yaad") throw 0; fin(k); close(); }
+        catch{ er.textContent=tx("that’s not it 🙅","Wrong PIN"); inp.select(); } };
+      el.querySelector("#bok").onclick=go; inp.onkeydown=e=>{ if(e.key==="Enter") go(); };
+    });
+  });
+}
+async function doImport(text){
+  let data; try{ data=JSON.parse(text); }catch{ toast("Not a valid backup"); return; }
+  if(data.app!=="yaad"||!Array.isArray(data.notes)){ toast("Not a Yaad backup"); return; }
+  const encNotes=data.notes.filter(n=>n.enc);
+  if(encNotes.length && data.settings?.vault && data.settings.vault.salt!==S.settings?.vault?.salt){
+    if(!vaultReady()){ await saveSettings({...(S.settings||{}), vault:{salt:data.settings.vault.salt, check:data.settings.vault.check, len:data.settings.vault.len}}); toast("Vault restored — unlock with your old PIN"); }
+    else {
+      const oldKey = await askBackupPin(data.settings.vault);
+      if(!oldKey){ toast(tx("skipped the locked items from the backup","Locked items from the backup were skipped")); data.notes=data.notes.filter(n=>!n.enc); }
+      else {
+        const out=[]; for(const n of data.notes){ if(!n.enc){ out.push(n); continue; } try{ out.push({...n, enc:await enc(await dec(n.enc,oldKey))}); }catch{} }
+        data.notes=out;
+      }
+    }
+  }
+  let added=0; for(const n of data.notes){ if(!n.id) continue; const ex=S.notes.get(n.id); if(!ex||(n.updated||0)>(ex.updated||0)){ persist(n.id,n); added++; } }
+  updateLockBtn(); render(); toast(`Restored ${added} item${added===1?"":"s"}`);
+}
+/* ---------- native app: reminders + back button ---------- */
+let remT=null, notifAsked=false;
+function scheduleReminderSync(){ if(!NATIVE) return; clearTimeout(remT); remT=setTimeout(syncReminders,400); }
+function syncReminders(){
+  if(!NATIVE) return;
+  const list=[...S.notes.values()].filter(n=>n.type==="reminder"&&!n.trashed&&!n.archived&&!n.done&&n.due)
+    .map(n=>({id:n.id, at:new Date(n.due).getTime(), title:n.title||"Reminder", body:(n.body||"").slice(0,240), repeat:n.repeat||"none"}))
+    .filter(r=>!isNaN(r.at));
+  if(list.length && !notifAsked){ notifAsked=true; try{ YaadNative.ensureNotifications(); }catch{} }
+  try{ YaadNative.syncReminders(JSON.stringify(list)); }catch{}
+}
+window.__yaadBack=()=>{
+  if(document.body.classList.contains("locked")){
+    if(GATE.view==="forgot"){ showLogin(); return true; }
+    const x=document.querySelector("#lkX"); if(x){ x.click(); return true; }
+    return false;
+  }
+  const s=[...document.querySelectorAll(".scrim")].pop();
+  if(s){ const back=s.querySelector("[data-x2]")||s.querySelector("[data-x]"); if(back) back.click(); else (s._close?s._close():s.remove()); return true; }
+  if(S.q){ qIn.value=""; S.q=""; $("#qClear").classList.add("hidden"); render(); return true; }
+  if(S.filter!=="all"||S.color){ S.filter="all"; S.color=null; render(); return true; }
+  return false;
+};
+if(NATIVE) setTimeout(syncReminders,1500);
+
+/* auto-purge old trash (30 days) */
+function purgeTrash(){ const cut=Date.now()-30*864e5; for(const n of S.notes.values()) if(n.trashed&&n.trashedAt&&n.trashedAt<cut) persist(n.id,null); }
+setTimeout(purgeTrash,8000);
+setInterval(()=>{ if(!document.querySelector(".scrim")) render(); },60000); // refresh due labels
+
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const s=[...document.querySelectorAll(".scrim")].pop(); if(s) (s._close?s._close():s.remove()); } if(e.key==="/"&&document.activeElement.tagName!=="INPUT"&&document.activeElement.tagName!=="TEXTAREA"){ e.preventDefault(); qIn.focus(); } });
+
+applyStyle(ls.get("yaad.style","genz")); applyLayout(LAYOUT); S.ready=true;
+updateLockBtn();
+gate();
+boot();
+})();
+</script>
+</body>
+</html>
