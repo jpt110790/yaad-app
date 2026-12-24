@@ -1152,6 +1152,7 @@ async function editor(orig, isNew){
     let dirty=false; el.addEventListener("input",()=>dirty=true);
     const tryClose=()=>{ if(dirty) confirmBox(L("Discard changes?"),L("Your edits will be lost."),L("Discard"),close); else close(); };
     g("[data-x]").onclick=tryClose; g("[data-x2]").onclick=tryClose;
+    el.closest(".scrim")._back=()=>{ if(dirty) g("#eSave").click(); else close(); }; // phone Back = save & close
     g("#ePin").onclick=()=>{n.pinned=!n.pinned; g("#ePin").textContent=n.pinned?"📌":"📍"; dirty=true;};
     g("#eSw").querySelectorAll(".sw").forEach(b=>b.onclick=()=>{n.color=b.dataset.col; g("#eSw").querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x===b)); g(".sheet")?.style; dirty=true;});
     if(g("#eLock")) g("#eLock").onclick=()=>{ const on=!g("#eLock").classList.contains("on"); const flip=()=>{g("#eLock").classList.toggle("on",on); n.locked=on; dirty=true;}; if(on && !unlocked()) askUnlock(flip); else flip(); };
@@ -1492,7 +1493,7 @@ window.__yaadBack=()=>{
     return false;
   }
   const s=[...document.querySelectorAll(".scrim")].pop();
-  if(s){ const back=s.querySelector("[data-x2]")||s.querySelector("[data-x]"); if(back) back.click(); else (s._close?s._close():s.remove()); return true; }
+  if(s){ if(s._back){ s._back(); return true; } const back=s.querySelector("[data-x2]")||s.querySelector("[data-x]"); if(back) back.click(); else (s._close?s._close():s.remove()); return true; }
   if(S.q){ qIn.value=""; S.q=""; $("#qClear").classList.add("hidden"); render(); return true; }
   if(S.filter!=="all"||S.color){ S.filter="all"; S.color=null; render(); return true; }
   return false;

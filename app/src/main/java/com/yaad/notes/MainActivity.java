@@ -23,6 +23,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.app.AlarmManager;
 import android.provider.Settings;
 import android.webkit.ValueCallback;
@@ -48,6 +50,7 @@ public class MainActivity extends Activity {
 
     WebView web;
     FrameLayout root;
+    private OnBackInvokedCallback backCallback;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingSaveData, pendingSaveCb;
     private String pendingIncoming;
@@ -114,6 +117,13 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+
+        // Android 13+ (and always when targeting Android 16): Back is delivered through this callback,
+        // not onBackPressed(). Yaad decides: close the open sheet, clear search/filter, or leave.
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::handleBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else {
@@ -275,10 +285,23 @@ public class MainActivity extends Activity {
     protected void onResume() { super.onResume(); web.onResume(); }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        handleBack(); // Android 9-12
+    }
+
+    private void handleBack() {
         web.evaluateJavascript("window.__yaadBack ? String(window.__yaadBack()) : 'false'", v -> {
             if (!"\"true\"".equals(v)) moveTaskToBack(true);
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        }
+        super.onDestroy();
     }
 
     /* ---------- helpers used by Bridge ---------- */
