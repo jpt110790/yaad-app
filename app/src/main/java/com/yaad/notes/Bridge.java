@@ -35,6 +35,10 @@ public class Bridge {
 
     @JavascriptInterface public void setBars(String color, boolean darkIcons) { a.setBars(color, darkIcons); }
 
+    /* sharing */
+    @JavascriptInterface public void share(String subject, String text, String pkg) { a.share(subject, text, pkg); }
+    @JavascriptInterface public void email(String subject, String text) { a.email(subject, text); }
+
     /* speech-to-text */
     @JavascriptInterface public boolean speechAvailable() { return a.speechAvailable(); }
     @JavascriptInterface public void startSpeech() { a.startSpeech(); }

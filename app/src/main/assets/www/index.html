@@ -326,6 +326,11 @@ body.locked > header, body.locked > main, body.locked > .fab, body.locked > #lay
 [data-style="classic"] .pat .core{stroke:none;fill:var(--muted);opacity:.5}
 [data-style="classic"] .pat .pd.on .core{opacity:1}
 [data-style="classic"] .bio-btn{border:1px solid var(--line);box-shadow:var(--hs)}
+.sheethead h2{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheethead .iconbtn{width:38px;height:38px;flex:0 0 auto;font-size:16px}
+@media(max-width:380px){.sheethead{gap:6px}.sheethead .iconbtn{width:35px;height:35px}}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.shbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;text-align:center}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1039,7 +1044,7 @@ async function editor(orig, isNew){
       ${(n.type==="note"||n.type==="idea")?`<label class="f">Checklist</label><div id="cl"></div><button class="btn sm ghost" id="clAdd" type="button">＋ Add item</button>`:""}`;
   }
   const html=`<div class="sheethead"><span style="font-size:22px">${t.e}</span><h2>${isNew?"New "+t.n:t.n}</h2>
-    <button class="iconbtn" id="ePin" title="Pin">${n.pinned?"📌":"📍"}</button><button class="iconbtn" id="eMore" title="More">⋯</button><button class="iconbtn" data-x>✕</button></div>
+    <button class="iconbtn" id="eShare" title="Share" aria-label="Share">📤</button><button class="iconbtn" id="ePin" title="Pin">${n.pinned?"📌":"📍"}</button><button class="iconbtn" id="eMore" title="More">⋯</button><button class="iconbtn" data-x>✕</button></div>
     <input class="titlein" id="fTitle" value="${esc(n.title||"")}" placeholder="${n.type==="password"?"Title (e.g. Gmail – personal)":n.type==="kept"?"Title (optional)":"Title"}">
     ${fields}
     <label class="f">Tags</label><input class="in" id="fTags" value="${esc((n.tags||[]).join(", "))}" placeholder="work, family, bank">
@@ -1087,7 +1092,16 @@ async function editor(orig, isNew){
     }
     if(g("#gcal")) g("#gcal").onclick=()=>{ const v=g("#fDue").value; if(!v){toast("Set a date first");return false;} g("#gcal").href=gcalLink({title:g("#fTitle").value,body:g("#fBody").value,due:v,repeat:g("#fRep").value}); };
     // more menu
-    g("#eMore").onclick=()=>moreMenu(n,isNew,close);
+    const current=()=>{
+      const v={type:n.type, title:(g("#fTitle")?.value||"").trim()};
+      if(n.type==="password"){ v.site=g("#fSite").value.trim(); v.username=g("#fUser").value; v.password=g("#fPw").value; v.url=g("#fUrl").value.trim(); v.notes=g("#fNotes").value; }
+      else if(n.type==="kept"){ v.item=g("#fItem").value.trim(); v.location=g("#fLoc").value.trim(); v.body=g("#fBody").value; v.hasPhoto=!!n.photo; }
+      else { v.body=g("#fBody").value; if(g("#fDue")){ v.due=g("#fDue").value; v.repeat=g("#fRep").value; } v.checklist=cl.filter(c=>c.t.trim()); }
+      v.secret = n.type==="password"||n.type==="personal"||!!n.locked;
+      return v;
+    };
+    g("#eShare").onclick=()=>shareSheet(current());
+    g("#eMore").onclick=()=>moreMenu(n,isNew,close,()=>shareSheet(current()));
     // save
     g("#eSave").onclick=async()=>{
       if(S.dict&&S.dict.active()){ try{ await S.dict.stop(); }catch{} }
@@ -1118,19 +1132,93 @@ async function editor(orig, isNew){
     if(isNew) setTimeout(()=>{ (g("#fItem")||g("#fSite")||g("#fTitle")).focus(); },120);
   });
 }
-function moreMenu(n,isNew,closeEditor){
+function moreMenu(n,isNew,closeEditor,shareFn){
   sheet(`<div class="sheethead"><h2>More</h2><button class="iconbtn" data-x>✕</button></div><div class="menu">
     ${isNew?"":`<button class="mi" data-a="dup">📄 Duplicate</button>`}
     ${isNew?"":`<button class="mi" data-a="arch">${n.archived?"📤 Unarchive":"🗄 Archive"}</button>`}
-    ${isSecret(n)||isNew?"":`<button class="mi" data-a="share">📋 Copy as text</button>`}
+    <button class="mi" data-a="share">📤 ${tx("share","Share")}</button>
     ${isNew?"":`<button class="mi" data-a="trash" style="color:var(--danger)">🗑 Move to trash</button>`}
     ${isNew?`<p style="color:var(--muted)">Save the item first to see more options.</p>`:""}</div>`,
   (el,close)=>{ el.querySelector("[data-x]").onclick=close; const on=(a,f)=>{const b=el.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>{close();f();};};
     on("dup",()=>{ const o=S.notes.get(n.id); if(!o) return; const c={...JSON.parse(JSON.stringify(o)), id:uidGen(), title:(o.title||"")+" (copy)", created:Date.now(), pinned:false}; saveNote(c); closeEditor(); toast("Duplicated"); });
     on("arch",()=>{ const o={...S.notes.get(n.id)}; o.archived=!o.archived; saveNote(o); closeEditor(); toast(o.archived?"Archived":"Unarchived"); });
-    on("share",()=>{ const o=S.notes.get(n.id); const txt=[o.title,o.item&&(o.item+" → "+o.location),o.body,(o.checklist||[]).map(c=>(c.d?"[x] ":"[ ] ")+c.t).join("\n")].filter(Boolean).join("\n\n"); copy(txt,"Copied to clipboard"); });
+    on("share",()=>shareFn&&shareFn());
     on("trash",()=>{ const o={...S.notes.get(n.id), trashed:true, trashedAt:Date.now(), pinned:false}; saveNote(o); closeEditor();
       toast(tx("yeeted to trash 🗑","Moved to trash"),tx("undo","Undo"),()=>{ const r={...S.notes.get(n.id)}; delete r.trashed; delete r.trashedAt; saveNote(r); }); });
+  });
+}
+/* ---------- share ---------- */
+function shareText(v,o){
+  const L=[]; const t=v.title;
+  if(v.type==="password"){
+    L.push("🔐 "+(t||v.site||"Login"));
+    if(v.site && t && v.site!==t) L.push("🌐 "+v.site);
+    if(v.url) L.push("🔗 "+v.url);
+    if(o.user && v.username) L.push("👤 "+v.username);
+    if(o.pw && v.password) L.push("🔑 "+v.password);
+    if(o.notes && v.notes.trim()) L.push("", v.notes.trim());
+  } else if(v.type==="kept"){
+    if(t) L.push("📍 "+t);
+    L.push((v.item||tx("the thing","Item"))+" → "+(v.location||"?"));
+    if(v.body&&v.body.trim()) L.push("", v.body.trim());
+  } else {
+    const e={note:"📝",idea:"💡",personal:"🔒",reminder:"⏰"}[v.type]||"📝";
+    if(t) L.push(e+" "+t);
+    if(v.type==="reminder" && v.due){ const d=new Date(v.due); if(!isNaN(d)) L.push("🗓 "+fmtDue(d)+(v.repeat&&v.repeat!=="none"?" · repeats "+v.repeat:"")); }
+    if(v.body&&v.body.trim()) L.push("", v.body.trim());
+    if(v.checklist&&v.checklist.length) L.push("", ...v.checklist.map(c=>(c.d?"✅ ":"⬜ ")+c.t.trim()));
+  }
+  if(o.footer) L.push("", tx("— shared from Yaad ✦","— shared from Yaad"));
+  return L.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+function shareSheet(v){
+  const isPw=v.type==="password";
+  const empty = isPw ? !(v.title||v.site||v.username||v.password) : v.type==="kept" ? !(v.item||v.location||v.title) : !(v.title||(v.body||"").trim()||(v.checklist||[]).length);
+  if(empty){ toast(tx("nothing to share yet ✍️","Nothing to share yet")); return; }
+  const o={user:true, pw:false, notes:false, footer:ls.get("yaad.shareFooter",true)};
+  const sw=(id,on,label,sub)=>`<div class="toggle"><span>${label}${sub?`<small>${sub}</small>`:""}</span><button class="switch ${on?"on":""}" id="${id}" type="button"></button></div>`;
+  const warn = v.secret ? `<div class="banner info" style="margin:0 0 10px;font-size:13px">⚠️<div>${isPw
+      ? tx("u’re sharing login details. once sent, they leave yaad’s lock — only send to ppl u trust.","You’re sharing login details. Once sent, they’re no longer protected by Yaad — only share with people you trust.")
+      : tx("this one’s private. once sent, it leaves yaad’s lock.","This note is private. Once sent, it’s no longer protected by Yaad.")}</div></div>` : "";
+  const photoNote = v.hasPhoto ? `<p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">${tx("📷 the photo isn’t included — only the text","📷 The photo isn’t included — only the text.")}</p>` : "";
+  const nativeBtns = `<button class="btn primary" data-sh="any" style="width:100%">${tx("share via… 📤","Share via…")}</button>
+      <div class="shgrid"><button class="btn" data-sh="wa">🟢 WhatsApp</button><button class="btn" data-sh="mail">✉️ ${tx("email","Email")}</button><button class="btn" data-sh="copy">📋 ${tx("copy","Copy")}</button></div>`;
+  const webBtns = `<div class="shgrid"><a class="btn shbtn" data-l="wa" target="_blank" rel="noopener">🟢 WhatsApp</a><a class="btn shbtn" data-l="tg" target="_blank" rel="noopener">✈️ Telegram</a>
+      <a class="btn shbtn" data-l="mail" target="_blank" rel="noopener">✉️ ${tx("email","Email")}</a><button class="btn" data-sh="copy">📋 ${tx("copy","Copy")}</button></div>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0 0">${tx("if a button doesn’t open the app, hit copy & paste it anywhere 👍","If a button doesn’t open an app, use Copy and paste the text anywhere.")}</p>`;
+  sheet(`<div class="sheethead"><h2>${tx("share it 📤","Share")}</h2><button class="iconbtn" data-x>✕</button></div>
+    ${warn}
+    ${isPw?sw("oUser",o.user,tx("include username","Include username"))+sw("oPw",o.pw,tx("include password","Include password"),tx("off by default, for safety","Off by default for safety"))+(v.notes&&v.notes.trim()?sw("oNotes",o.notes,tx("include notes","Include notes")):""):""}
+    <label class="f">${tx("preview — edit before sending","Preview — you can edit before sending")}</label>
+    <textarea class="in" id="shTxt" style="min-height:160px"></textarea>
+    ${photoNote}
+    ${sw("oFoot",o.footer,tx("add “shared from Yaad”","Add “shared from Yaad”"))}
+    <div style="margin-top:14px">${NATIVE?nativeBtns:webBtns}</div>`,
+  (el,close)=>{
+    el.querySelector("[data-x]").onclick=close;
+    const ta=el.querySelector("#shTxt"); let edited=false;
+    const subject=()=> (v.title||v.site||v.item||TYPES[v.type].n);
+    const refreshLinks=()=>{ const t=ta.value, e=encodeURIComponent;
+      el.querySelectorAll("[data-l]").forEach(a=>{ const k=a.dataset.l;
+        a.href = k==="wa" ? "https://wa.me/?text="+e(t) : k==="tg" ? "https://t.me/share/url?url="+e(" ")+"&text="+e(t) : "mailto:?subject="+e(subject())+"&body="+e(t); }); };
+    const rebuild=()=>{ ta.value=shareText(v,o); edited=false; refreshLinks(); };
+    ta.oninput=()=>{ edited=true; refreshLinks(); };
+    const bindSw=(id,key,after)=>{ const b=el.querySelector("#"+id); if(!b) return; b.onclick=()=>{
+      const apply=()=>{ o[key]=!o[key]; b.classList.toggle("on",o[key]); if(after) after(); rebuild(); };
+      if(edited) confirmBox(tx("redo the preview?","Rebuild the preview?"),tx("ur edits to the text will be replaced","Your edits to the text will be replaced."),tx("ok","OK"),apply); else apply(); }; };
+    bindSw("oUser","user"); bindSw("oPw","pw"); bindSw("oNotes","notes"); bindSw("oFoot","footer",()=>ls.set("yaad.shareFooter",o.footer));
+    el.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{
+      const t=ta.value.trim(); if(!t){ toast(tx("nothing to share","Nothing to share")); return; }
+      const k=b.dataset.sh;
+      if(k==="copy"){ copy(t, tx("copied 📋 paste it anywhere","Copied — paste it anywhere")); return; }
+      try{
+        if(k==="wa") YaadNative.share(subject(), t, "com.whatsapp");
+        else if(k==="mail") YaadNative.email(subject(), t);
+        else YaadNative.share(subject(), t, "");
+        close();
+      }catch{ copy(t, tx("couldn’t open sharing — copied instead 📋","Couldn’t open sharing — copied instead")); }
+    });
+    rebuild();
   });
 }
 function compress(file){

@@ -152,6 +152,43 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Android share sheet; if pkg is given (e.g. WhatsApp) try that app first. */
+    void share(String subject, String text, String pkg) {
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            if (subject != null && !subject.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, subject);
+            if (pkg != null && !pkg.isEmpty()) {
+                String[] pkgs = "com.whatsapp".equals(pkg) ? new String[]{"com.whatsapp", "com.whatsapp.w4b"} : new String[]{pkg};
+                for (String p : pkgs) {
+                    try {
+                        Intent direct = new Intent(i);
+                        direct.setPackage(p);
+                        startActivity(direct);
+                        return;
+                    } catch (ActivityNotFoundException ignored) { }
+                }
+            }
+            try {
+                startActivity(Intent.createChooser(i, "Share note"));
+            } catch (ActivityNotFoundException ignored) { }
+        });
+    }
+
+    void email(String subject, String text) {
+        runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+            i.putExtra(Intent.EXTRA_SUBJECT, subject == null ? "" : subject);
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            try {
+                startActivity(i);
+            } catch (ActivityNotFoundException e) {
+                share(subject, text, null);
+            }
+        });
+    }
+
     void ensureNotifications() {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
