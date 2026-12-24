@@ -33,7 +33,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig (project.hasProperty("useUpload") && file("upload.jks").exists()) ? signingConfigs.upload : signingConfigs.release
+            signingConfig = (project.hasProperty("useUpload") && file("upload.jks").exists()) ? signingConfigs.upload : signingConfigs.release
         }
         debug {
             signingConfig signingConfigs.release

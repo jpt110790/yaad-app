@@ -559,7 +559,7 @@ async function boot(){
     S.decCache.clear(); setSync(); updateLockBtn(); render(); gate();
   }, err=>{ clearTimeout(timer); S.mode="local"; setSync(); toast(L("Cloud sync stopped — saving on this device")); render(); gate(); });
 }
-function setSync(){ const d=$("#syncdot"); d.className="syncdot "+(S.mode==="cloud"?"ok":S.mode==="local"?"local":""); d.title = S.mode==="cloud"?L("Synced to your private cloud"):S.mode==="local"?L("Saving on this device only"):L("Connecting…"); }
+function setSync(){ const d=$("#syncdot"); if(NATIVE){ d.classList.add("hidden"); return; } d.className="syncdot "+(S.mode==="cloud"?"ok":S.mode==="local"?"local":""); d.title = S.mode==="cloud"?L("Synced to your private cloud"):S.mode==="local"?L("Saving on this device only"):L("Connecting…"); }
 
 /* ---------- helpers ---------- */
 const isSecret = n => SECRET_TYPES.has(n.type) || n.locked;
@@ -676,7 +676,7 @@ function cardHTML(n){
   } else if(n.type==="password"){
     body += `<div class="body">${n.site&&n.site!==n.title?highlight(n.site)+"\n":""}${d&&d.username?"👤 "+highlight(d.username)+"\n":""}${unlocked()?"••••••••":"🔒 "+L("Locked")}</div>`;
   } else if(n.type==="doc"){
-    const num=d&&d.number?String(d.number).replace(/\s+/g,""):"";
+    const num=d&&d.number?String(d.number).replace(/[^A-Za-z0-9]/g,""):"";
     const kindLine = (n.title && n.title!==docKind(n.kind)) ? esc(docKind(n.kind)) : "";
     body += `<div class="body">${kindLine}${num?(kindLine?"\n":"")+"#  •••• "+esc(num.slice(-4)):""}${d&&d.holder?"\n👤 "+highlight(d.holder):""}${d&&(d.photo||d.photo2)?"\n📷 "+L("photo saved"):""}</div>`;
   } else if(secret){
