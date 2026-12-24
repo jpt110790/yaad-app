@@ -3,7 +3,13 @@ package com.yaad.notes;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -11,7 +17,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.view.View;
+import android.util.Base64;
 import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -19,8 +27,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -31,10 +44,14 @@ public class MainActivity extends Activity {
     WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingSaveData, pendingSaveCb;
+    private String pendingIncoming;
+
+    SharedPreferences appPrefs() { return getSharedPreferences("yaad_app", MODE_PRIVATE); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (appPrefs().getBoolean("shield", true)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         Reminders.ensureChannel(this);
 
         web = new WebView(this);
@@ -79,7 +96,150 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl("file:///android_asset/www/index.html");
+        else {
+            web.loadUrl("file:///android_asset/www/index.html");
+            handleIntent(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleIntent(intent);
+    }
+
+    /* ---------- things arriving from other apps / the widget ---------- */
+    @SuppressWarnings("deprecation")
+    private void handleIntent(Intent i) {
+        if (i == null) return;
+        try {
+            JSONObject o = new JSONObject();
+            String act = i.getStringExtra("yaad_action");
+            if (act != null) {
+                o.put("action", act);
+                String arg = i.getStringExtra("yaad_arg");
+                if (arg != null) o.put("arg", arg);
+            } else if (Intent.ACTION_SEND.equals(i.getAction())) {
+                o.put("action", "share");
+                CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+                String sub = i.getStringExtra(Intent.EXTRA_SUBJECT);
+                if (t != null) o.put("text", t.toString());
+                if (sub != null) o.put("subject", sub);
+                String type = i.getType();
+                if (type != null && type.startsWith("image/")) {
+                    Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+                    if (u != null) {
+                        String img = loadImage(u);
+                        if (img != null) o.put("image", img);
+                    }
+                }
+            } else {
+                return;
+            }
+            pendingIncoming = o.toString();
+            setIntent(new Intent(this, MainActivity.class));
+            js("window.__yaadIncoming && window.__yaadIncoming()");
+        } catch (Exception ignored) { }
+    }
+
+    String takeIncoming() {
+        String s = pendingIncoming;
+        pendingIncoming = null;
+        return s;
+    }
+
+    /** Reads a shared picture, fixes its rotation and shrinks it to a sensible size. */
+    private String loadImage(Uri u) {
+        try {
+            BitmapFactory.Options b = new BitmapFactory.Options();
+            b.inJustDecodeBounds = true;
+            try (InputStream in = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, b); }
+            int sample = 1;
+            while (Math.max(b.outWidth, b.outHeight) / sample > 1600) sample *= 2;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            Bitmap bmp;
+            try (InputStream in = getContentResolver().openInputStream(u)) { bmp = BitmapFactory.decodeStream(in, null, o); }
+            if (bmp == null) return null;
+            int rot = 0;
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                int ori = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                rot = ori == ExifInterface.ORIENTATION_ROTATE_90 ? 90 : ori == ExifInterface.ORIENTATION_ROTATE_180 ? 180 : ori == ExifInterface.ORIENTATION_ROTATE_270 ? 270 : 0;
+            } catch (Exception ignored) { }
+            if (rot != 0) {
+                Matrix m = new Matrix();
+                m.postRotate(rot);
+                bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.JPEG, 82, out);
+            return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    void setSecure(boolean on) {
+        appPrefs().edit().putBoolean("shield", on).apply();
+        runOnUiThread(() -> {
+            if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        });
+    }
+
+    /** Share text together with one or more pictures (as JPEG files served by ShareProvider). */
+    void shareImages(String subject, String text, String imagesJson, String pkg) {
+        runOnUiThread(() -> {
+            try {
+                JSONArray arr = new JSONArray(imagesJson);
+                File dir = new File(getCacheDir(), "share");
+                dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File f : old) f.delete();
+                ArrayList<Uri> uris = new ArrayList<>();
+                long stamp = System.currentTimeMillis();
+                for (int k = 0; k < arr.length(); k++) {
+                    String d = arr.getString(k);
+                    int comma = d.indexOf(',');
+                    byte[] bytes = Base64.decode(comma >= 0 ? d.substring(comma + 1) : d, Base64.DEFAULT);
+                    File f = new File(dir, "yaad_" + stamp + "_" + k + ".jpg");
+                    try (FileOutputStream fo = new FileOutputStream(f)) { fo.write(bytes); }
+                    uris.add(Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + f.getName()));
+                }
+                if (uris.isEmpty()) { share(subject, text, pkg); return; }
+                Intent i;
+                if (uris.size() == 1) {
+                    i = new Intent(Intent.ACTION_SEND);
+                    i.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                } else {
+                    i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                    i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                }
+                i.setType("image/jpeg");
+                i.putExtra(Intent.EXTRA_TEXT, text);
+                if (subject != null && !subject.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, subject);
+                ClipData clip = ClipData.newRawUri("", uris.get(0));
+                for (int k = 1; k < uris.size(); k++) clip.addItem(new ClipData.Item(uris.get(k)));
+                i.setClipData(clip);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (pkg != null && !pkg.isEmpty()) {
+                    String[] pkgs = "com.whatsapp".equals(pkg) ? new String[]{"com.whatsapp", "com.whatsapp.w4b"} : new String[]{pkg};
+                    for (String p : pkgs) {
+                        try {
+                            Intent direct = new Intent(i);
+                            direct.setPackage(p);
+                            startActivity(direct);
+                            return;
+                        } catch (ActivityNotFoundException ignored) { }
+                    }
+                }
+                Intent chooser = Intent.createChooser(i, "Share note");
+                chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(chooser);
+            } catch (Exception e) {
+                share(subject, text, pkg);
+            }
+        });
     }
 
     @Override
@@ -123,10 +283,14 @@ public class MainActivity extends Activity {
                 new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0).isEmpty();
     }
 
-    void startSpeech() {
+    void startSpeech(String lang) {
         runOnUiThread(() -> {
             Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            if (lang != null && !lang.isEmpty()) {
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
+            }
             i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak now…");
             try {
                 startActivityForResult(i, RC_SPEECH);

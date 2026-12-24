@@ -27,7 +27,7 @@
       if (active) return Promise.resolve();
       active = true;
       h.s.forEach(function (f) { f({ state: "listening" }); });
-      N.startSpeech();
+      N.startSpeech(window.__yaadSpeechLang || "");
       return Promise.resolve();
     },
     stop: function () { return Promise.resolve(); },

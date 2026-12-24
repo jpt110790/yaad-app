@@ -329,6 +329,8 @@ body.locked > header, body.locked > main, body.locked > .fab, body.locked > #lay
 .sheethead h2{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheethead .iconbtn{width:38px;height:38px;flex:0 0 auto;font-size:16px}
 @media(max-width:380px){.sheethead{gap:6px}.sheethead .iconbtn{width:35px;height:35px}}
+.photofield .photo{cursor:zoom-in}
+body.shielded > header, body.shielded > main, body.shielded > #layer, body.shielded > #lock{filter:blur(24px)}
 .shgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
 .shbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;text-align:center}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
@@ -363,9 +365,14 @@ const TYPES = {
   personal: {e:"🤫", n:"Personal",      d:"for ur eyes only", dc:"Private, always locked"},
   reminder: {e:"⏰", n:"Reminder",      d:"so u don’t forget (again)", dc:"Date, time & repeat"},
   kept:     {e:"📍", n:"Where I kept it",d:"where did i put it 😭", dc:"Item → place, with photo"},
+  doc:      {e:"🪪", n:"Document",      d:"IDs, insurance & renewals 📅", dc:"IDs, insurance, warranties & renewals"},
 };
 const COLORS = ["none","red","orange","yellow","green","teal","blue","purple","pink","gray"];
-const SECRET_TYPES = new Set(["password","personal"]);
+const SECRET_TYPES = new Set(["password","personal","doc"]);
+const TYPE_COLOR = {note:"blue",idea:"yellow",password:"purple",personal:"pink",reminder:"orange",kept:"green",doc:"teal"};
+const DOC_KINDS = [["aadhaar","Aadhaar card"],["pan","PAN card"],["passport","Passport"],["dl","Driving licence"],["voter","Voter ID"],["rc","Vehicle RC"],
+  ["vins","Vehicle insurance"],["puc","PUC certificate"],["hins","Health insurance"],["lins","Life insurance"],["warranty","Warranty"],["sub","Subscription / membership"],["bill","Bill / renewal"],["other","Other document"]];
+const docKind = k => L((DOC_KINDS.find(x=>x[0]===k)||DOC_KINDS[DOC_KINDS.length-1])[1]);
 
 /* ---------- state ---------- */
 const S = {
@@ -388,11 +395,21 @@ function nativeBars(){ if(!NATIVE) return; requestAnimationFrame(()=>{ try{ cons
 applyTheme(ls.get("yaad.theme", matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
 $("#themeBtn").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 const isGZ=()=>document.documentElement.dataset.style!=="classic";
-const tx=(g,c)=>isGZ()?g:c;
+/* ---------- language ---------- */
+const I18N = /*I18N-START*/{"hi":{"+{n} more · {d}/{t} done":"+{n} और · {d}/{t} पूरे","1 day before":"1 दिन पहले","1 item needs attention":"1 चीज़ पर ध्यान दें","1 week before":"1 हफ़्ता पहले","15 days before":"15 दिन पहले","30 days before":"30 दिन पहले","4–8 digits. It unlocks Yaad and encrypts your passwords and private notes.":"4–8 अंक। इससे Yaad खुलता है और आपके पासवर्ड व निजी नोट्स सुरक्षित (एन्क्रिप्ट) रहते हैं।","60 days before":"60 दिन पहले","<b>Saving on this device only</b>Open this page signed in to claude.ai to sync privately across devices. Use Menu → Backup often.":"<b>सिर्फ़ इसी डिवाइस पर सेव हो रहा है</b>सभी डिवाइस पर सिंक के लिए claude.ai में साइन इन करके यह पेज खोलें। मेन्यू → बैकअप बार-बार करें।","<div class=\"h\">No matches</div>Nothing found for “{q}”":"<div class=\"h\">कुछ नहीं मिला</div>“{q}” के लिए कोई नतीजा नहीं","<div class=\"h\">Nothing archived</div>":"<div class=\"h\">आर्काइव में कुछ नहीं</div>","<div class=\"h\">Nothing here yet</div>Tap <b>＋</b> to save a note, password, idea, reminder or where you kept something.":"<div class=\"h\">अभी यहाँ कुछ नहीं है</div>नोट, पासवर्ड, आइडिया, रिमाइंडर या कोई चीज़ कहाँ रखी है — सेव करने के लिए <b>＋</b> दबाएँ।","<div class=\"h\">Trash is empty</div>":"<div class=\"h\">ट्रैश खाली है</div>","Aadhaar card":"आधार कार्ड","Add":"जोड़ें","Add item":"आइटम जोड़ें","Add photo":"फ़ोटो जोड़ें","Add to Google Calendar ↗":"Google Calendar में जोड़ें ↗","Add what & where":"क्या और कहाँ — लिखें","Add “shared from Yaad”":"“Yaad से शेयर किया” जोड़ें","Agent number, customer care, where the original is kept…":"एजेंट नंबर, कस्टमर केयर, ओरिजिनल कहाँ रखा है…","All":"सभी","Archive":"आर्काइव","Archived":"आर्काइव हो गया","Auto-lock after":"इतनी देर बाद अपने-आप लॉक","Back photo":"पीछे की फ़ोटो","Backup all notes":"सभी नोट्स का बैकअप","Backup copied":"बैकअप कॉपी हो गया","Backup saved":"बैकअप सेव हो गया","Bill / renewal":"बिल / रिन्यूअल","Blocks screenshots and hides Yaad’s content in the recent-apps screen":"स्क्रीनशॉट रोकता है और हाल के ऐप्स में Yaad की चीज़ें छिपाता है","Blurs Yaad when you switch to another app":"दूसरे ऐप पर जाने पर Yaad धुंधला हो जाता है","Cancel":"रद्द करें","Can’t reach cloud yet — showing saved copy":"अभी क्लाउड से जुड़ नहीं पा रहे — सेव की गई कॉपी दिखा रहे हैं","Capture it before it’s gone":"भूलने से पहले लिख लें","Card view":"कार्ड व्यू","Cards":"कार्ड","Change PIN":"PIN बदलें","Change pattern":"पैटर्न बदलें","Change photo":"फ़ोटो बदलें","Checking…":"जाँच रहे हैं…","Checklist":"चेकलिस्ट","Choose a new PIN":"नया PIN चुनें","Classic":"क्लासिक","Cloud sync stopped — saving on this device":"क्लाउड सिंक रुक गया — इसी डिवाइस पर सेव हो रहा है","Color":"रंग","Confirm":"पक्का करें","Confirm your PIN":"अपना PIN दोबारा डालें","Confirm your pattern":"अपना पैटर्न दोबारा बनाएँ","Connect at least 4 dots":"कम से कम 4 बिंदु जोड़ें","Connecting…":"जुड़ रहे हैं…","Continue without fingerprint":"फ़िंगरप्रिंट के बिना आगे बढ़ें","Copied — paste it anywhere":"कॉपी हो गया — कहीं भी पेस्ट करें","Copy":"कॉपी","Copy backup text":"बैकअप टेक्स्ट कॉपी करें","Couldn’t copy":"कॉपी नहीं हो सका","Couldn’t copy — long-press to select":"कॉपी नहीं हो सका — देर तक दबाकर चुनें","Couldn’t decrypt this item":"यह आइटम खुल नहीं सका","Couldn’t open sharing — copied instead":"शेयर नहीं खुल सका — इसकी जगह कॉपी कर दिया","Couldn’t read file":"फ़ाइल पढ़ी नहीं जा सकी","Couldn’t read that image":"वह फ़ोटो पढ़ी नहीं जा सकी","Couldn’t save to cloud (kept on this device)":"क्लाउड में सेव नहीं हुआ (इसी डिवाइस पर रखा है)","Create a PIN":"PIN बनाएँ","Date, time & repeat":"तारीख़, समय और दोहराना","Delete forever":"हमेशा के लिए हटाएँ","Deleted forever":"हमेशा के लिए हटा दिया","Details":"विवरण","Discard":"छोड़ दें","Discard changes?":"बदलाव छोड़ दें?","Docs":"दस्तावेज़","Document":"दस्तावेज़","Document details are sensitive. Only share them with people and apps you trust.":"दस्तावेज़ की जानकारी संवेदनशील है। सिर्फ़ भरोसेमंद लोगों और ऐप्स के साथ शेयर करें।","Document type":"दस्तावेज़ का प्रकार","Done":"पूरा","Download a .json file (secrets stay encrypted)":".json फ़ाइल डाउनलोड करें (गुप्त चीज़ें एन्क्रिप्टेड रहती हैं)","Download cancelled":"डाउनलोड रद्द हुआ","Download unavailable — backup copied instead":"डाउनलोड नहीं हो सकता — इसकी जगह बैकअप कॉपी कर दिया","Draw a pattern to unlock":"खोलने के लिए पैटर्न बनाएँ","Draw an unlock pattern":"अनलॉक पैटर्न बनाएँ","Draw the same pattern again.":"वही पैटर्न फिर से बनाएँ।","Driving licence":"ड्राइविंग लाइसेंस","Due date":"तय तारीख़","Duplicate":"कॉपी बनाएँ","Duplicated":"कॉपी बन गई","Edited {d}":"बदला गया {d}","Email":"ईमेल","Empty note — not saved":"खाली नोट — सेव नहीं किया","Empty trash":"ट्रैश खाली करें","Empty trash?":"ट्रैश खाली करें?","Encrypt with your vault PIN":"अपने PIN से एन्क्रिप्ट करें","Encrypted with your PIN":"आपके PIN से एन्क्रिप्टेड","Enter the same PIN again.":"वही PIN फिर से डालें।","Everything in trash will be deleted forever.":"ट्रैश की हर चीज़ हमेशा के लिए हट जाएगी।","Expired {n} days ago":"{n} दिन पहले समाप्त हो गया","Expires in {n} days":"{n} दिन में समाप्त","Expires on":"समाप्ति तिथि","Expires on {d} — time to renew":"{d} को समाप्त — रिन्यू करने का समय","Expires today":"आज समाप्त","Expires today — renew it":"आज समाप्त — रिन्यू करें","Fingerprint":"फ़िंगरप्रिंट","Fingerprint cancelled. Use your PIN or pattern.":"फ़िंगरप्रिंट रद्द हुआ। PIN या पैटर्न इस्तेमाल करें।","Fingerprint didn’t work. Try your PIN.":"फ़िंगरप्रिंट काम नहीं किया। PIN आज़माएँ।","Fingerprint is out of date. Use your PIN and set it up again.":"फ़िंगरप्रिंट पुराना हो गया है। PIN से खोलें और फिर से सेट करें।","Fingerprint isn’t available in this view.":"यहाँ फ़िंगरप्रिंट उपलब्ध नहीं है।","Fingerprint isn’t set up on this device.":"इस डिवाइस पर फ़िंगरप्रिंट सेट नहीं है।","Fingerprint turned off":"फ़िंगरप्रिंट बंद","Fingerprint was cancelled or isn’t allowed here. Use PIN or pattern.":"फ़िंगरप्रिंट रद्द हुआ या यहाँ अनुमति नहीं है। PIN या पैटर्न इस्तेमाल करें।","Follow your device’s prompt…":"अपने डिवाइस पर दिख रहे निर्देश मानें…","Forgot PIN?":"PIN भूल गए?","Forgot your PIN?":"अपना PIN भूल गए?","Front photo":"आगे की फ़ोटो","Generate":"बनाएँ","Good afternoon":"नमस्ते","Good evening":"शुभ संध्या","Good morning":"सुप्रभात","Health insurance":"हेल्थ इंश्योरेंस","Hides from due list":"बाकी कामों की सूची से हट जाएगा","IDs, insurance, warranties & renewals":"आईडी, बीमा, वारंटी और रिन्यूअल","Idea":"आइडिया","Ideas":"आइडिया","If a button doesn’t open an app, use Copy and paste the text anywhere.":"अगर कोई बटन ऐप न खोले, तो कॉपी करें और कहीं भी पेस्ट करें।","If download isn’t allowed, paste this into a safe place":"अगर डाउनलोड न हो सके, तो इसे किसी सुरक्षित जगह पेस्ट करें","Include document number":"दस्तावेज़ नंबर शामिल करें","Include name":"नाम शामिल करें","Include notes":"नोट्स शामिल करें","Include password":"पासवर्ड शामिल करें","Include photo":"फ़ोटो शामिल करें","Include photos ({n})":"फ़ोटो शामिल करें ({n})","Include username":"यूज़रनेम शामिल करें","Issued on":"जारी होने की तारीख़","Item":"चीज़","Item → place, with photo":"चीज़ → जगह, फ़ोटो के साथ","Kept":"रखी चीज़ें","Language changed":"भाषा बदल गई","Life insurance":"लाइफ़ इंश्योरेंस","Link":"लिंक","List":"सूची","List view":"सूची व्यू","Loading…":"लोड हो रहा है…","Lock app":"ऐप लॉक करें","Lock now":"अभी लॉक करें","Lock this note":"यह नोट लॉक करें","Locked":"लॉक है","Locked items from the backup were skipped":"बैकअप के लॉक आइटम छोड़ दिए गए","Locked — tap to unlock":"लॉक है — खोलने के लिए दबाएँ","Locks after {m} min idle. {n} active items.":"{m} मिनट तक कुछ न करने पर लॉक। {n} आइटम।","Login & security":"लॉगिन और सुरक्षा","Mark as done":"पूरा हुआ","Menu":"मेन्यू","Merges a backup file into your notes":"बैकअप फ़ाइल को आपके नोट्स में जोड़ता है","Microphone blocked — use your keyboard’s 🎤 instead":"माइक्रोफ़ोन बंद है — कीबोर्ड का 🎤 इस्तेमाल करें","Microphone problem — try again":"माइक्रोफ़ोन में दिक्कत — फिर कोशिश करें","More":"और","Move to trash":"ट्रैश में डालें","Moved to trash":"ट्रैश में डाल दिया","Name on document":"दस्तावेज़ पर नाम","Needs attention":"ध्यान दें","New {t}":"नया {t}","Newest":"सबसे नया","Next":"आगे","Next: {d}":"अगली बार: {d}","No color":"कोई रंग नहीं","No reminder":"कोई रिमाइंडर नहीं","Not a Yaad backup":"यह Yaad का बैकअप नहीं है","Not a valid backup":"सही बैकअप नहीं है","Not available in this browser or view":"इस ब्राउज़र या व्यू में उपलब्ध नहीं","Note":"नोट","Notes":"नोट्स","Notes (security Q&A, PIN hints…)":"नोट्स (सुरक्षा प्रश्न, PIN संकेत…)","Nothing to share":"शेयर करने को कुछ नहीं","Nothing to share yet":"अभी शेयर करने को कुछ नहीं","Number":"नंबर","Number copied":"नंबर कॉपी हो गया","OK":"ठीक है","Off by default for safety":"सुरक्षा के लिए पहले से बंद","Old PIN":"पुराना PIN","On for this device":"इस डिवाइस पर चालू","Optional — a quicker way to unlock. Connect at least 4 dots.":"वैकल्पिक — खोलने का जल्दी वाला तरीका। कम से कम 4 बिंदु जोड़ें।","Optional — works on this device only. Your PIN still works.":"वैकल्पिक — सिर्फ़ इसी डिवाइस पर। आपका PIN भी चलता रहेगा।","Other document":"अन्य दस्तावेज़","Others":"बाकी","Overdue · {d}":"समय निकल गया · {d}","PAN card":"पैन कार्ड","PIN for this backup":"इस बैकअप का PIN","PIN, pattern, fingerprint, auto-lock":"PIN, पैटर्न, फ़िंगरप्रिंट, ऑटो-लॉक","PINs don’t match. Start again.":"PIN मेल नहीं खाते। फिर से शुरू करें।","PUC certificate":"PUC सर्टिफ़िकेट","Passport":"पासपोर्ट","Password":"पासवर्ड","Password copied":"पासवर्ड कॉपी हो गया","Passwords":"पासवर्ड","Pattern":"पैटर्न","Pattern turned off":"पैटर्न बंद","Pattern unlock is on":"पैटर्न अनलॉक चालू है","Patterns don’t match. Try again.":"पैटर्न मेल नहीं खाते। फिर कोशिश करें।","Personal":"निजी","Phone storage is full — free up some space, then make a backup":"फ़ोन की मेमोरी भर गई है — थोड़ी जगह खाली करें, फिर बैकअप लें","Photo":"फ़ोटो","Photo of the spot (optional)":"जगह की फ़ोटो (वैकल्पिक)","Pin":"पिन करें","Pin a note in Yaad to see it here":"यहाँ देखने के लिए Yaad में कोई नोट पिन करें","Pinned":"पिन किए गए","Pinned notes on widget":"विजेट पर पिन किए नोट्स","Preview — you can edit before sending":"प्रीव्यू — भेजने से पहले बदल सकते हैं","Privacy shield":"प्राइवेसी शील्ड","Privacy shield off":"प्राइवेसी शील्ड बंद","Privacy shield on":"प्राइवेसी शील्ड चालू","Private, always locked":"निजी, हमेशा लॉक","Quick thoughts & lists":"झटपट विचार और सूचियाँ","Re-encrypts all your secrets":"आपकी सभी गुप्त चीज़ें फिर से एन्क्रिप्ट करता है","Re-register fingerprint":"फ़िंगरप्रिंट फिर से जोड़ें","Rebuild the preview?":"प्रीव्यू दोबारा बनाएँ?","Recently edited":"हाल में बदले गए","Remind me":"याद दिलाएँ","Reminder":"रिमाइंडर","Reminders":"रिमाइंडर","Remove":"हटाएँ","Repeat":"दोहराएँ","Repeating: moves to next date":"दोहराने वाला: अगली तारीख़ पर चला जाएगा","Reset lock":"लॉक रीसेट करें","Resetting deletes those <b>{n}</b> locked item(s) and lets you set a new PIN. Your other notes are kept.":"रीसेट करने पर वे <b>{n}</b> लॉक आइटम हट जाएँगे और आप नया PIN बना सकेंगे। आपके बाकी नोट्स बने रहेंगे।","Restore":"वापस लाएँ","Restore from backup":"बैकअप से वापस लाएँ","Restored":"वापस आ गया","Restored 1 item":"1 आइटम वापस आया","Restored {n} items":"{n} आइटम वापस आए","Save":"सेव करें","Save the item first to see more options.":"और विकल्प देखने के लिए पहले सेव करें।","Saved":"सेव हो गया","Saved privately on this phone. Back up now and then so a lost phone doesn’t mean lost notes.":"इसी फ़ोन पर निजी रूप से सेव है। बीच-बीच में बैकअप लें ताकि फ़ोन खोने पर नोट्स न खोएँ।","Saving on this device only":"सिर्फ़ इसी डिवाइस पर सेव","Saving on this device only.":"सिर्फ़ इसी डिवाइस पर सेव हो रहा है।","Saving…":"सेव हो रहा है…","Search notes, passwords, places…":"नोट्स, पासवर्ड, जगहें खोजें…","Securing…":"सुरक्षित कर रहे हैं…","Security updated":"सुरक्षा अपडेट हो गई","Set a date first":"पहले तारीख़ चुनें","Set up fingerprint":"फ़िंगरप्रिंट सेट करें","Set up pattern":"पैटर्न सेट करें","Share":"शेयर करें","Share via…":"इससे शेयर करें…","Shared into Yaad — check it and tap Save":"Yaad में आ गया — देखें और सेव दबाएँ","Show pinned notes on the home screen widget. Locked notes never appear.":"होम स्क्रीन विजेट पर पिन किए नोट्स दिखाएँ। लॉक नोट्स कभी नहीं दिखते।","Skip for now":"अभी छोड़ें","Skip locked items":"लॉक आइटम छोड़ें","Speak and it types for you":"बोलिए, यह लिख देगा","Start typing…":"लिखना शुरू करें…","Storage full — delete some photos or notes":"जगह भर गई — कुछ फ़ोटो या नोट्स हटाएँ","Subscription / membership":"सब्सक्रिप्शन / मेंबरशिप","Synced to your private cloud":"आपके निजी क्लाउड में सिंक","Synced to your private cloud space — only you can see it.":"आपके निजी क्लाउड में सिंक है — सिर्फ़ आप देख सकते हैं।","Tags":"टैग","The idea":"आइडिया","The passwords in this backup are locked with the PIN you used when you made it. Enter that PIN to move them into your current vault.":"इस बैकअप के पासवर्ड उस PIN से लॉक हैं जो बैकअप बनाते समय था। उन्हें अपने मौजूदा वॉल्ट में लाने के लिए वह PIN डालें।","This device doesn’t support secure fingerprint unlock. Use PIN or pattern.":"यह डिवाइस सुरक्षित फ़िंगरप्रिंट अनलॉक सपोर्ट नहीं करता। PIN या पैटर्न इस्तेमाल करें।","This device only":"सिर्फ़ इसी डिवाइस पर","This note is private. Once sent, it’s no longer protected by Yaad.":"यह नोट निजी है। भेजने के बाद Yaad इसे सुरक्षित नहीं रख सकता।","Title":"शीर्षक","Title (e.g. Gmail – personal)":"शीर्षक (जैसे Gmail – निजी)","Title (optional)":"शीर्षक (वैकल्पिक)","Today {t}":"आज {t}","Too many attempts. Try again in {n}s":"बहुत ज़्यादा कोशिशें। {n} सेकंड बाद फिर कोशिश करें","Too many voice requests — try again shortly":"बहुत ज़्यादा वॉइस अनुरोध — थोड़ी देर बाद कोशिश करें","Trash":"ट्रैश","Trash emptied":"ट्रैश खाली हो गया","Trash · auto-cleared after 30 days":"ट्रैश · 30 दिन बाद अपने-आप खाली","Try your pattern or fingerprint first if you set one up.":"अगर पैटर्न या फ़िंगरप्रिंट सेट किया है, तो पहले उसे आज़माएँ।","Turn off fingerprint on this device":"इस डिवाइस पर फ़िंगरप्रिंट बंद करें","Turn off pattern":"पैटर्न बंद करें","Type RESET to confirm":"पक्का करने के लिए RESET लिखें","Unarchive":"आर्काइव से निकालें","Unarchived":"आर्काइव से निकाल दिया","Undo":"वापस लें","Unlock":"खोलें","Unlock backup":"बैकअप खोलें","Unlock the vault to search inside passwords & personal notes.":"पासवर्ड और निजी नोट्स में खोजने के लिए वॉल्ट खोलें।","Unlock with fingerprint?":"फ़िंगरप्रिंट से खोलें?","Untitled":"बिना शीर्षक","Updated":"अपडेट हो गया","Use fingerprint":"फ़िंगरप्रिंट इस्तेमाल करें","Username / Email":"यूज़रनेम / ईमेल","Valid till {d}":"{d} तक मान्य","Vault restored — unlock with your old PIN":"वॉल्ट वापस आ गया — पुराने PIN से खोलें","Vehicle RC":"वाहन RC","Vehicle insurance":"वाहन बीमा","View":"देखें","Voice":"आवाज़","Voice note":"वॉइस नोट","Voice typing isn’t available here":"यहाँ बोलकर लिखना उपलब्ध नहीं है","Voice typing stopped after 1 hour":"1 घंटे बाद बोलकर लिखना रुक गया","Voter ID":"वोटर आईडी","Want a phone alert?":"फ़ोन पर अलर्ट चाहिए?","Warranty":"वारंटी","Website / App":"वेबसाइट / ऐप","What":"क्या","What do you want to save?":"क्या सेव करना है?","What if…":"क्या होगा अगर…","When":"कब","Where I kept it":"कहाँ रखा है","Wrong PIN":"गलत PIN","Wrong pattern":"गलत पैटर्न","Your edits to the text will be replaced.":"टेक्स्ट में किए आपके बदलाव बदल जाएँगे।","Your edits will be lost.":"आपके बदलाव खो जाएँगे।","Your passwords and private notes are encrypted with your PIN — <b>they can’t be recovered by anyone</b>.":"आपके पासवर्ड और निजी नोट्स आपके PIN से एन्क्रिप्टेड हैं — <b>इन्हें कोई भी वापस नहीं ला सकता</b>।","Your phone’s fingerprints changed. Unlock with your PIN and set fingerprint up again.":"आपके फ़ोन के फ़िंगरप्रिंट बदल गए हैं। PIN से खोलें और फ़िंगरप्रिंट फिर से सेट करें।","You’re all set — Yaad is locked with your PIN":"सब तैयार — Yaad आपके PIN से लॉक है","You’re sharing login details. Once sent, they’re no longer protected by Yaad — only share with people you trust.":"आप लॉगिन जानकारी शेयर कर रहे हैं। भेजने के बाद Yaad इसे सुरक्षित नहीं रख सकता — सिर्फ़ भरोसेमंद लोगों को भेजें।","bold, loud, fun":"बोल्ड, रंगीन, मज़ेदार","clean & calm":"साफ़ और शांत","copy":"कॉपी","daily":"रोज़","e.g. Bedroom cupboard, top shelf, blue file":"जैसे बेडरूम की अलमारी, ऊपर का खाना, नीली फ़ाइल","e.g. Gmail, SBI netbanking":"जैसे Gmail, SBI नेटबैंकिंग","e.g. Passport, spare car key":"जैसे पासपोर्ट, कार की दूसरी चाबी","e.g. policy or card number":"जैसे पॉलिसी या कार्ड नंबर","monthly":"हर महीने","none":"कभी नहीं","photo saved":"फ़ोटो सेव है","weekly":"हर हफ़्ते","work, family, bank":"काम, परिवार, बैंक","yearly":"हर साल","{m} min":"{m} मिनट","{n} due":"{n} बाकी","{n} items need attention":"{n} चीज़ों पर ध्यान दें","{n} things saved":"{n} चीज़ें सेव","— shared from Yaad":"— Yaad से शेयर किया","← Back":"← वापस","⏰ It shows at the top of Yaad when renewal is near.":"⏰ रिन्यूअल पास आने पर यह Yaad में सबसे ऊपर दिखेगा।","📷 Photos can be shared from the Yaad Android app. Here, only the text is shared.":"📷 फ़ोटो Yaad के Android ऐप से शेयर होती हैं। यहाँ से सिर्फ़ टेक्स्ट शेयर होगा।","🔔 You’ll get a notification before it expires, and on the day.":"🔔 समाप्त होने से पहले और उसी दिन आपको नोटिफ़िकेशन मिलेगा।","🔔 You’ll get a notification on this phone at this time.":"🔔 इस समय पर आपको इस फ़ोन पर नोटिफ़िकेशन मिलेगा।"},"gu":{"+{n} more · {d}/{t} done":"+{n} વધુ · {d}/{t} પૂરા","1 day before":"1 દિવસ પહેલાં","1 item needs attention":"1 વસ્તુ પર ધ્યાન આપો","1 week before":"1 અઠવાડિયું પહેલાં","15 days before":"15 દિવસ પહેલાં","30 days before":"30 દિવસ પહેલાં","4–8 digits. It unlocks Yaad and encrypts your passwords and private notes.":"4–8 અંક. તેનાથી Yaad ખૂલે છે અને તમારા પાસવર્ડ તથા ખાનગી નોંધો સુરક્ષિત (એન્ક્રિપ્ટ) રહે છે.","60 days before":"60 દિવસ પહેલાં","<b>Saving on this device only</b>Open this page signed in to claude.ai to sync privately across devices. Use Menu → Backup often.":"<b>ફક્ત આ ડિવાઇસ પર સેવ થઈ રહ્યું છે</b>બધા ડિવાઇસ પર સિંક માટે claude.ai માં સાઇન ઇન કરીને આ પેજ ખોલો. મેનુ → બેકઅપ વારંવાર કરો.","<div class=\"h\">No matches</div>Nothing found for “{q}”":"<div class=\"h\">કંઈ મળ્યું નહીં</div>“{q}” માટે કોઈ પરિણામ નથી","<div class=\"h\">Nothing archived</div>":"<div class=\"h\">આર્કાઇવમાં કંઈ નથી</div>","<div class=\"h\">Nothing here yet</div>Tap <b>＋</b> to save a note, password, idea, reminder or where you kept something.":"<div class=\"h\">હજી અહીં કંઈ નથી</div>નોંધ, પાસવર્ડ, આઇડિયા, રિમાઇન્ડર કે કોઈ વસ્તુ ક્યાં મૂકી છે — સેવ કરવા <b>＋</b> દબાવો.","<div class=\"h\">Trash is empty</div>":"<div class=\"h\">ટ્રેશ ખાલી છે</div>","Aadhaar card":"આધાર કાર્ડ","Add":"ઉમેરો","Add item":"આઇટમ ઉમેરો","Add photo":"ફોટો ઉમેરો","Add to Google Calendar ↗":"Google Calendar માં ઉમેરો ↗","Add what & where":"શું અને ક્યાં — લખો","Add “shared from Yaad”":"“Yaad માંથી શેર કર્યું” ઉમેરો","Agent number, customer care, where the original is kept…":"એજન્ટ નંબર, કસ્ટમર કેર, ઓરિજિનલ ક્યાં મૂક્યું છે…","All":"બધું","Archive":"આર્કાઇવ","Archived":"આર્કાઇવ થઈ ગયું","Auto-lock after":"આટલા સમય પછી આપમેળે લૉક","Back photo":"પાછળનો ફોટો","Backup all notes":"બધી નોંધોનો બેકઅપ","Backup copied":"બેકઅપ કૉપિ થઈ ગયો","Backup saved":"બેકઅપ સેવ થઈ ગયો","Bill / renewal":"બિલ / રિન્યૂઅલ","Blocks screenshots and hides Yaad’s content in the recent-apps screen":"સ્ક્રીનશૉટ રોકે છે અને તાજેતરની ઍપ્સમાં Yaad ની વિગતો છુપાવે છે","Blurs Yaad when you switch to another app":"બીજી ઍપ પર જાઓ ત્યારે Yaad ધૂંધળું થઈ જાય છે","Cancel":"રદ કરો","Can’t reach cloud yet — showing saved copy":"હજી ક્લાઉડ સાથે જોડાઈ શકાતું નથી — સેવ કરેલી કૉપિ બતાવી રહ્યા છીએ","Capture it before it’s gone":"ભૂલી જાઓ તે પહેલાં લખી લો","Card view":"કાર્ડ વ્યૂ","Cards":"કાર્ડ","Change PIN":"PIN બદલો","Change pattern":"પેટર્ન બદલો","Change photo":"ફોટો બદલો","Checking…":"તપાસી રહ્યા છીએ…","Checklist":"ચેકલિસ્ટ","Choose a new PIN":"નવો PIN પસંદ કરો","Classic":"ક્લાસિક","Cloud sync stopped — saving on this device":"ક્લાઉડ સિંક અટકી ગયું — આ ડિવાઇસ પર સેવ થઈ રહ્યું છે","Color":"રંગ","Confirm":"ખાતરી કરો","Confirm your PIN":"તમારો PIN ફરી નાખો","Confirm your pattern":"તમારી પેટર્ન ફરી દોરો","Connect at least 4 dots":"ઓછામાં ઓછા 4 બિંદુ જોડો","Connecting…":"જોડાઈ રહ્યા છીએ…","Continue without fingerprint":"ફિંગરપ્રિન્ટ વગર આગળ વધો","Copied — paste it anywhere":"કૉપિ થઈ ગયું — ગમે ત્યાં પેસ્ટ કરો","Copy":"કૉપિ","Copy backup text":"બેકઅપ ટેક્સ્ટ કૉપિ કરો","Couldn’t copy":"કૉપિ ન થઈ શક્યું","Couldn’t copy — long-press to select":"કૉપિ ન થઈ શક્યું — લાંબું દબાવીને પસંદ કરો","Couldn’t decrypt this item":"આ આઇટમ ખૂલી શકી નહીં","Couldn’t open sharing — copied instead":"શેર ન ખૂલ્યું — તેના બદલે કૉપિ કરી દીધું","Couldn’t read file":"ફાઇલ વાંચી શકાઈ નહીં","Couldn’t read that image":"તે ફોટો વાંચી શકાયો નહીં","Couldn’t save to cloud (kept on this device)":"ક્લાઉડમાં સેવ ન થયું (આ ડિવાઇસ પર રાખ્યું છે)","Create a PIN":"PIN બનાવો","Date, time & repeat":"તારીખ, સમય અને પુનરાવર્તન","Delete forever":"કાયમ માટે કાઢી નાખો","Deleted forever":"કાયમ માટે કાઢી નાખ્યું","Details":"વિગતો","Discard":"છોડી દો","Discard changes?":"ફેરફારો છોડી દઈએ?","Docs":"દસ્તાવેજ","Document":"દસ્તાવેજ","Document details are sensitive. Only share them with people and apps you trust.":"દસ્તાવેજની માહિતી સંવેદનશીલ છે. ફક્ત વિશ્વાસુ લોકો અને ઍપ્સ સાથે જ શેર કરો.","Document type":"દસ્તાવેજનો પ્રકાર","Done":"પૂરું","Download a .json file (secrets stay encrypted)":".json ફાઇલ ડાઉનલોડ કરો (ગુપ્ત વિગતો એન્ક્રિપ્ટેડ રહે છે)","Download cancelled":"ડાઉનલોડ રદ થયું","Download unavailable — backup copied instead":"ડાઉનલોડ થઈ શકતું નથી — તેના બદલે બેકઅપ કૉપિ કર્યો","Draw a pattern to unlock":"ખોલવા માટે પેટર્ન દોરો","Draw an unlock pattern":"અનલૉક પેટર્ન દોરો","Draw the same pattern again.":"એ જ પેટર્ન ફરી દોરો.","Driving licence":"ડ્રાઇવિંગ લાઇસન્સ","Due date":"નિયત તારીખ","Duplicate":"નકલ બનાવો","Duplicated":"નકલ બની ગઈ","Edited {d}":"ફેરફાર {d}","Email":"ઈમેલ","Empty note — not saved":"ખાલી નોંધ — સેવ ન કરી","Empty trash":"ટ્રેશ ખાલી કરો","Empty trash?":"ટ્રેશ ખાલી કરીએ?","Encrypt with your vault PIN":"તમારા PIN થી એન્ક્રિપ્ટ કરો","Encrypted with your PIN":"તમારા PIN થી એન્ક્રિપ્ટેડ","Enter the same PIN again.":"એ જ PIN ફરી નાખો.","Everything in trash will be deleted forever.":"ટ્રેશની દરેક વસ્તુ કાયમ માટે નીકળી જશે.","Expired {n} days ago":"{n} દિવસ પહેલાં પૂરું થઈ ગયું","Expires in {n} days":"{n} દિવસમાં પૂરું","Expires on":"પૂરું થવાની તારીખ","Expires on {d} — time to renew":"{d} ના રોજ પૂરું — રિન્યૂ કરવાનો સમય","Expires today":"આજે પૂરું","Expires today — renew it":"આજે પૂરું — રિન્યૂ કરો","Fingerprint":"ફિંગરપ્રિન્ટ","Fingerprint cancelled. Use your PIN or pattern.":"ફિંગરપ્રિન્ટ રદ થયું. PIN અથવા પેટર્ન વાપરો.","Fingerprint didn’t work. Try your PIN.":"ફિંગરપ્રિન્ટ કામ ન કર્યું. PIN અજમાવો.","Fingerprint is out of date. Use your PIN and set it up again.":"ફિંગરપ્રિન્ટ જૂનું થઈ ગયું છે. PIN થી ખોલો અને ફરી સેટ કરો.","Fingerprint isn’t available in this view.":"અહીં ફિંગરપ્રિન્ટ ઉપલબ્ધ નથી.","Fingerprint isn’t set up on this device.":"આ ડિવાઇસ પર ફિંગરપ્રિન્ટ સેટ નથી.","Fingerprint turned off":"ફિંગરપ્રિન્ટ બંધ","Fingerprint was cancelled or isn’t allowed here. Use PIN or pattern.":"ફિંગરપ્રિન્ટ રદ થયું અથવા અહીં મંજૂરી નથી. PIN અથવા પેટર્ન વાપરો.","Follow your device’s prompt…":"તમારા ડિવાઇસ પરની સૂચના અનુસરો…","Forgot PIN?":"PIN ભૂલી ગયા?","Forgot your PIN?":"તમારો PIN ભૂલી ગયા?","Front photo":"આગળનો ફોટો","Generate":"બનાવો","Good afternoon":"નમસ્તે","Good evening":"શુભ સાંજ","Good morning":"સુપ્રભાત","Health insurance":"હેલ્થ ઇન્શ્યોરન્સ","Hides from due list":"બાકી કામોની યાદીમાંથી નીકળી જશે","IDs, insurance, warranties & renewals":"આઈડી, વીમો, વોરંટી અને રિન્યૂઅલ","Idea":"આઇડિયા","Ideas":"આઇડિયા","If a button doesn’t open an app, use Copy and paste the text anywhere.":"જો કોઈ બટન ઍપ ન ખોલે, તો કૉપિ કરીને ગમે ત્યાં પેસ્ટ કરો.","If download isn’t allowed, paste this into a safe place":"જો ડાઉનલોડ ન થાય, તો આને કોઈ સુરક્ષિત જગ્યાએ પેસ્ટ કરો","Include document number":"દસ્તાવેજ નંબર સામેલ કરો","Include name":"નામ સામેલ કરો","Include notes":"નોંધ સામેલ કરો","Include password":"પાસવર્ડ સામેલ કરો","Include photo":"ફોટો સામેલ કરો","Include photos ({n})":"ફોટા સામેલ કરો ({n})","Include username":"યુઝરનેમ સામેલ કરો","Issued on":"જારી થયાની તારીખ","Item":"વસ્તુ","Item → place, with photo":"વસ્તુ → જગ્યા, ફોટા સાથે","Kept":"મૂકેલી વસ્તુઓ","Language changed":"ભાષા બદલાઈ ગઈ","Life insurance":"લાઇફ ઇન્શ્યોરન્સ","Link":"લિંક","List":"યાદી","List view":"યાદી વ્યૂ","Loading…":"લોડ થઈ રહ્યું છે…","Lock app":"ઍપ લૉક કરો","Lock now":"હમણાં લૉક કરો","Lock this note":"આ નોંધ લૉક કરો","Locked":"લૉક છે","Locked items from the backup were skipped":"બેકઅપની લૉક આઇટમ છોડી દેવામાં આવી","Locked — tap to unlock":"લૉક છે — ખોલવા દબાવો","Locks after {m} min idle. {n} active items.":"{m} મિનિટ નિષ્ક્રિય રહે તો લૉક. {n} આઇટમ.","Login & security":"લૉગિન અને સુરક્ષા","Mark as done":"પૂરું થયું","Menu":"મેનુ","Merges a backup file into your notes":"બેકઅપ ફાઇલને તમારી નોંધોમાં ઉમેરે છે","Microphone blocked — use your keyboard’s 🎤 instead":"માઇક્રોફોન બંધ છે — કીબોર્ડનો 🎤 વાપરો","Microphone problem — try again":"માઇક્રોફોનમાં તકલીફ — ફરી પ્રયાસ કરો","More":"વધુ","Move to trash":"ટ્રેશમાં મૂકો","Moved to trash":"ટ્રેશમાં મૂક્યું","Name on document":"દસ્તાવેજ પરનું નામ","Needs attention":"ધ્યાન આપો","New {t}":"નવું {t}","Newest":"સૌથી નવું","Next":"આગળ","Next: {d}":"આગલી વાર: {d}","No color":"કોઈ રંગ નહીં","No reminder":"કોઈ રિમાઇન્ડર નહીં","Not a Yaad backup":"આ Yaad નો બેકઅપ નથી","Not a valid backup":"સાચો બેકઅપ નથી","Not available in this browser or view":"આ બ્રાઉઝર અથવા વ્યૂમાં ઉપલબ્ધ નથી","Note":"નોંધ","Notes":"નોંધો","Notes (security Q&A, PIN hints…)":"નોંધ (સુરક્ષા પ્રશ્નો, PIN સંકેત…)","Nothing to share":"શેર કરવા કંઈ નથી","Nothing to share yet":"હજી શેર કરવા કંઈ નથી","Number":"નંબર","Number copied":"નંબર કૉપિ થઈ ગયો","OK":"બરાબર","Off by default for safety":"સુરક્ષા માટે પહેલેથી બંધ","Old PIN":"જૂનો PIN","On for this device":"આ ડિવાઇસ પર ચાલુ","Optional — a quicker way to unlock. Connect at least 4 dots.":"વૈકલ્પિક — ખોલવાની ઝડપી રીત. ઓછામાં ઓછા 4 બિંદુ જોડો.","Optional — works on this device only. Your PIN still works.":"વૈકલ્પિક — ફક્ત આ ડિવાઇસ પર. તમારો PIN પણ ચાલુ રહેશે.","Other document":"અન્ય દસ્તાવેજ","Others":"બાકીના","Overdue · {d}":"સમય વીતી ગયો · {d}","PAN card":"પાન કાર્ડ","PIN for this backup":"આ બેકઅપનો PIN","PIN, pattern, fingerprint, auto-lock":"PIN, પેટર્ન, ફિંગરપ્રિન્ટ, ઑટો-લૉક","PINs don’t match. Start again.":"PIN મેળ ખાતા નથી. ફરી શરૂ કરો.","PUC certificate":"PUC સર્ટિફિકેટ","Passport":"પાસપોર્ટ","Password":"પાસવર્ડ","Password copied":"પાસવર્ડ કૉપિ થઈ ગયો","Passwords":"પાસવર્ડ","Pattern":"પેટર્ન","Pattern turned off":"પેટર્ન બંધ","Pattern unlock is on":"પેટર્ન અનલૉક ચાલુ છે","Patterns don’t match. Try again.":"પેટર્ન મેળ ખાતી નથી. ફરી પ્રયાસ કરો.","Personal":"ખાનગી","Phone storage is full — free up some space, then make a backup":"ફોનની મેમરી ભરાઈ ગઈ છે — થોડી જગ્યા ખાલી કરો, પછી બેકઅપ લો","Photo":"ફોટો","Photo of the spot (optional)":"જગ્યાનો ફોટો (વૈકલ્પિક)","Pin":"પિન કરો","Pin a note in Yaad to see it here":"અહીં જોવા માટે Yaad માં કોઈ નોંધ પિન કરો","Pinned":"પિન કરેલા","Pinned notes on widget":"વિજેટ પર પિન કરેલી નોંધો","Preview — you can edit before sending":"પ્રીવ્યૂ — મોકલતા પહેલાં બદલી શકો છો","Privacy shield":"પ્રાઇવસી શીલ્ડ","Privacy shield off":"પ્રાઇવસી શીલ્ડ બંધ","Privacy shield on":"પ્રાઇવસી શીલ્ડ ચાલુ","Private, always locked":"ખાનગી, હંમેશા લૉક","Quick thoughts & lists":"ઝટપટ વિચારો અને યાદીઓ","Re-encrypts all your secrets":"તમારી બધી ગુપ્ત વિગતો ફરી એન્ક્રિપ્ટ કરે છે","Re-register fingerprint":"ફિંગરપ્રિન્ટ ફરી ઉમેરો","Rebuild the preview?":"પ્રીવ્યૂ ફરી બનાવીએ?","Recently edited":"તાજેતરમાં બદલેલા","Remind me":"યાદ અપાવો","Reminder":"રિમાઇન્ડર","Reminders":"રિમાઇન્ડર","Remove":"કાઢો","Repeat":"પુનરાવર્તન","Repeating: moves to next date":"પુનરાવર્તિત: આગલી તારીખે જશે","Reset lock":"લૉક રીસેટ કરો","Resetting deletes those <b>{n}</b> locked item(s) and lets you set a new PIN. Your other notes are kept.":"રીસેટ કરવાથી તે <b>{n}</b> લૉક આઇટમ નીકળી જશે અને તમે નવો PIN બનાવી શકશો. તમારી બાકીની નોંધો રહેશે.","Restore":"પાછું લાવો","Restore from backup":"બેકઅપમાંથી પાછું લાવો","Restored":"પાછું આવી ગયું","Restored 1 item":"1 આઇટમ પાછી આવી","Restored {n} items":"{n} આઇટમ પાછી આવી","Save":"સેવ કરો","Save the item first to see more options.":"વધુ વિકલ્પો જોવા પહેલાં સેવ કરો.","Saved":"સેવ થઈ ગયું","Saved privately on this phone. Back up now and then so a lost phone doesn’t mean lost notes.":"આ ફોન પર ખાનગી રીતે સેવ છે. વચ્ચે-વચ્ચે બેકઅપ લો જેથી ફોન ખોવાય તો નોંધો ન ખોવાય.","Saving on this device only":"ફક્ત આ ડિવાઇસ પર સેવ","Saving on this device only.":"ફક્ત આ ડિવાઇસ પર સેવ થઈ રહ્યું છે.","Saving…":"સેવ થઈ રહ્યું છે…","Search notes, passwords, places…":"નોંધો, પાસવર્ડ, જગ્યાઓ શોધો…","Securing…":"સુરક્ષિત કરી રહ્યા છીએ…","Security updated":"સુરક્ષા અપડેટ થઈ ગઈ","Set a date first":"પહેલાં તારીખ પસંદ કરો","Set up fingerprint":"ફિંગરપ્રિન્ટ સેટ કરો","Set up pattern":"પેટર્ન સેટ કરો","Share":"શેર કરો","Share via…":"આનાથી શેર કરો…","Shared into Yaad — check it and tap Save":"Yaad માં આવી ગયું — જુઓ અને સેવ દબાવો","Show pinned notes on the home screen widget. Locked notes never appear.":"હોમ સ્ક્રીન વિજેટ પર પિન કરેલી નોંધો બતાવો. લૉક નોંધો ક્યારેય દેખાતી નથી.","Skip for now":"હમણાં છોડો","Skip locked items":"લૉક આઇટમ છોડો","Speak and it types for you":"બોલો, તે લખી આપશે","Start typing…":"લખવાનું શરૂ કરો…","Storage full — delete some photos or notes":"જગ્યા ભરાઈ ગઈ — થોડા ફોટા કે નોંધો કાઢો","Subscription / membership":"સબ્સ્ક્રિપ્શન / મેમ્બરશિપ","Synced to your private cloud":"તમારા ખાનગી ક્લાઉડમાં સિંક","Synced to your private cloud space — only you can see it.":"તમારા ખાનગી ક્લાઉડમાં સિંક છે — ફક્ત તમે જ જોઈ શકો છો.","Tags":"ટૅગ","The idea":"આઇડિયા","The passwords in this backup are locked with the PIN you used when you made it. Enter that PIN to move them into your current vault.":"આ બેકઅપના પાસવર્ડ તે PIN થી લૉક છે જે બેકઅપ બનાવતી વખતે હતો. તેમને તમારા હાલના વૉલ્ટમાં લાવવા તે PIN નાખો.","This device doesn’t support secure fingerprint unlock. Use PIN or pattern.":"આ ડિવાઇસ સુરક્ષિત ફિંગરપ્રિન્ટ અનલૉક સપોર્ટ કરતું નથી. PIN અથવા પેટર્ન વાપરો.","This device only":"ફક્ત આ ડિવાઇસ પર","This note is private. Once sent, it’s no longer protected by Yaad.":"આ નોંધ ખાનગી છે. મોકલ્યા પછી Yaad તેને સુરક્ષિત રાખી શકતું નથી.","Title":"શીર્ષક","Title (e.g. Gmail – personal)":"શીર્ષક (જેમ કે Gmail – ખાનગી)","Title (optional)":"શીર્ષક (વૈકલ્પિક)","Today {t}":"આજે {t}","Too many attempts. Try again in {n}s":"ઘણા પ્રયાસો થયા. {n} સેકન્ડ પછી ફરી પ્રયાસ કરો","Too many voice requests — try again shortly":"ઘણી વૉઇસ વિનંતીઓ — થોડી વાર પછી પ્રયાસ કરો","Trash":"ટ્રેશ","Trash emptied":"ટ્રેશ ખાલી થઈ ગયું","Trash · auto-cleared after 30 days":"ટ્રેશ · 30 દિવસ પછી આપમેળે ખાલી","Try your pattern or fingerprint first if you set one up.":"જો પેટર્ન કે ફિંગરપ્રિન્ટ સેટ કર્યું હોય, તો પહેલાં તે અજમાવો.","Turn off fingerprint on this device":"આ ડિવાઇસ પર ફિંગરપ્રિન્ટ બંધ કરો","Turn off pattern":"પેટર્ન બંધ કરો","Type RESET to confirm":"ખાતરી માટે RESET લખો","Unarchive":"આર્કાઇવમાંથી કાઢો","Unarchived":"આર્કાઇવમાંથી કાઢ્યું","Undo":"પાછું લો","Unlock":"ખોલો","Unlock backup":"બેકઅપ ખોલો","Unlock the vault to search inside passwords & personal notes.":"પાસવર્ડ અને ખાનગી નોંધોમાં શોધવા વૉલ્ટ ખોલો.","Unlock with fingerprint?":"ફિંગરપ્રિન્ટથી ખોલવું છે?","Untitled":"શીર્ષક વગર","Updated":"અપડેટ થઈ ગયું","Use fingerprint":"ફિંગરપ્રિન્ટ વાપરો","Username / Email":"યુઝરનેમ / ઈમેલ","Valid till {d}":"{d} સુધી માન્ય","Vault restored — unlock with your old PIN":"વૉલ્ટ પાછું આવ્યું — જૂના PIN થી ખોલો","Vehicle RC":"વાહન RC","Vehicle insurance":"વાહન વીમો","View":"જુઓ","Voice":"અવાજ","Voice note":"વૉઇસ નોંધ","Voice typing isn’t available here":"અહીં બોલીને લખવાનું ઉપલબ્ધ નથી","Voice typing stopped after 1 hour":"1 કલાક પછી બોલીને લખવાનું અટકી ગયું","Voter ID":"વોટર આઈડી","Want a phone alert?":"ફોન પર એલર્ટ જોઈએ છે?","Warranty":"વોરંટી","Website / App":"વેબસાઇટ / ઍપ","What":"શું","What do you want to save?":"શું સેવ કરવું છે?","What if…":"શું થાય જો…","When":"ક્યારે","Where I kept it":"ક્યાં મૂક્યું છે","Wrong PIN":"ખોટો PIN","Wrong pattern":"ખોટી પેટર્ન","Your edits to the text will be replaced.":"ટેક્સ્ટમાં કરેલા તમારા ફેરફારો બદલાઈ જશે.","Your edits will be lost.":"તમારા ફેરફારો ખોવાઈ જશે.","Your passwords and private notes are encrypted with your PIN — <b>they can’t be recovered by anyone</b>.":"તમારા પાસવર્ડ અને ખાનગી નોંધો તમારા PIN થી એન્ક્રિપ્ટેડ છે — <b>તેમને કોઈ પણ પાછા લાવી શકતું નથી</b>.","Your phone’s fingerprints changed. Unlock with your PIN and set fingerprint up again.":"તમારા ફોનના ફિંગરપ્રિન્ટ બદલાયા છે. PIN થી ખોલો અને ફિંગરપ્રિન્ટ ફરી સેટ કરો.","You’re all set — Yaad is locked with your PIN":"બધું તૈયાર — Yaad તમારા PIN થી લૉક છે","You’re sharing login details. Once sent, they’re no longer protected by Yaad — only share with people you trust.":"તમે લૉગિન માહિતી શેર કરી રહ્યા છો. મોકલ્યા પછી Yaad તેને સુરક્ષિત રાખી શકતું નથી — ફક્ત વિશ્વાસુ લોકોને મોકલો.","bold, loud, fun":"બોલ્ડ, રંગીન, મજેદાર","clean & calm":"સાફ અને શાંત","copy":"નકલ","daily":"રોજ","e.g. Bedroom cupboard, top shelf, blue file":"જેમ કે બેડરૂમનો કબાટ, ઉપરનું ખાનું, વાદળી ફાઇલ","e.g. Gmail, SBI netbanking":"જેમ કે Gmail, SBI નેટબેન્કિંગ","e.g. Passport, spare car key":"જેમ કે પાસપોર્ટ, કારની બીજી ચાવી","e.g. policy or card number":"જેમ કે પોલિસી અથવા કાર્ડ નંબર","monthly":"દર મહિને","none":"ક્યારેય નહીં","photo saved":"ફોટો સેવ છે","weekly":"દર અઠવાડિયે","work, family, bank":"કામ, પરિવાર, બેન્ક","yearly":"દર વર્ષે","{m} min":"{m} મિનિટ","{n} due":"{n} બાકી","{n} items need attention":"{n} વસ્તુઓ પર ધ્યાન આપો","{n} things saved":"{n} વસ્તુઓ સેવ","— shared from Yaad":"— Yaad માંથી શેર કર્યું","← Back":"← પાછા","⏰ It shows at the top of Yaad when renewal is near.":"⏰ રિન્યૂઅલ નજીક આવે ત્યારે તે Yaad માં સૌથી ઉપર દેખાશે.","📷 Photos can be shared from the Yaad Android app. Here, only the text is shared.":"📷 ફોટા Yaad ની Android ઍપથી શેર થાય છે. અહીંથી ફક્ત ટેક્સ્ટ શેર થશે.","🔔 You’ll get a notification before it expires, and on the day.":"🔔 પૂરું થાય તે પહેલાં અને તે જ દિવસે તમને નોટિફિકેશન મળશે.","🔔 You’ll get a notification on this phone at this time.":"🔔 આ સમયે તમને આ ફોન પર નોટિફિકેશન મળશે."}}/*I18N-END*/;
+let LANG = ls.get("yaad.lang","en"); if(!["en","hi","gu"].includes(LANG)) LANG="en";
+const LOCALE = () => ({en:undefined, hi:"hi-IN", gu:"gu-IN"})[LANG];
+function L(en, vars){ let out=(LANG!=="en" && I18N[LANG] && I18N[LANG][en]) || en; if(vars) out=out.replace(/\{(\w+)\}/g,(m,k)=>vars[k]!=null?vars[k]:m); return out; }
+const tx=(g,c)=> LANG!=="en" ? L(c) : (isGZ()?g:c);
+const TN = type => L((TYPES[type]||TYPES.note).n);
+function setLang(l){ LANG=["en","hi","gu"].includes(l)?l:"en"; ls.set("yaad.lang",LANG); document.documentElement.lang=LANG; window.__yaadSpeechLang=({en:"",hi:"hi-IN",gu:"gu-IN"})[LANG]; applyStyle(document.documentElement.dataset.style||"genz"); render(); try{ syncWidget(); syncReminders(); }catch{} }
+window.__yaadSpeechLang=({en:"",hi:"hi-IN",gu:"gu-IN"})[LANG];
+window.__L = L;
 function applyStyle(st){
   document.documentElement.dataset.style=st; ls.set("yaad.style",st);
   document.querySelector('meta[name=theme-color]').content = st==="classic"?"#f6f4ef":"#c6ff3d"; nativeBars();
   $("#q").placeholder=tx("search ur brain… 🧠","Search notes, passwords, places…");
+  const ft=document.querySelector(".fabtxt"); if(ft) ft.textContent = LANG==="en" ? "add" : L("Add");
   if(typeof render==="function" && S.ready) render();
 }
 let LAYOUT=ls.get("yaad.layout","cards");
@@ -425,13 +442,39 @@ function touch(){S.lastActive=Date.now()}
 
 /* ---------- storage layer ---------- */
 const cacheKey = () => "yaad.cache." + (S.uid||"local");
-function saveCache(){ ls.set(cacheKey(), {notes:[...S.notes.values()], settings:S.settings}); }
-function loadCache(){ const c=ls.get(cacheKey(),null); if(c){ S.notes=new Map((c.notes||[]).map(n=>[n.id,n])); S.settings=c.settings||S.settings; } }
+/* notes are kept in IndexedDB (room for photos); localStorage only as a fallback */
+const IDB={db:null, name:null, warned:false};
+function idbOpen(name){ return new Promise(res=>{ try{ const r=indexedDB.open(name,1);
+  r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains("notes")) d.createObjectStore("notes",{keyPath:"id"}); if(!d.objectStoreNames.contains("meta")) d.createObjectStore("meta"); };
+  r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch{ res(null); } }); }
+async function idbUse(){ const name="yaad-"+(S.uid||"local"); if(IDB.name!==name){ IDB.db=await idbOpen(name); IDB.name=name; } return IDB.db; }
+function idbTx(store, fn){ return idbUse().then(db=>{ if(!db) return false; return new Promise(res=>{ try{ const t=db.transaction(store,"readwrite"); fn(t.objectStore(store));
+  t.oncomplete=()=>res(true); t.onerror=t.onabort=()=>{ if(!IDB.warned){ IDB.warned=true; toast(L("Phone storage is full — free up some space, then make a backup")); } res(false); }; }catch{ res(false); } }); }); }
+function idbGetAll(db){ return new Promise(r=>{ try{ const q=db.transaction("notes").objectStore("notes").getAll(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>r([]); }catch{ r([]); } }); }
+function idbGetMeta(db){ return new Promise(r=>{ try{ const q=db.transaction("meta").objectStore("meta").get("settings"); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }catch{ r(null); } }); }
+function cacheWrite(id, data){
+  if(!IDB.db){ try{ ls.set(cacheKey(), {notes:[...S.notes.values()], settings:S.settings}); }catch{} return Promise.resolve(); }
+  if(id==="_settings") return idbTx("meta", st=>st.put(data, "settings"));
+  return idbTx("notes", st=> data ? st.put(data) : st.delete(id));
+}
+async function loadCache(){
+  const db=await idbUse(); const old=ls.get(cacheKey(),null);
+  if(!db){ if(old){ S.notes=new Map((old.notes||[]).map(n=>[n.id,n])); S.settings=old.settings||S.settings; } return; }
+  let [notes, settings]=await Promise.all([idbGetAll(db), idbGetMeta(db)]);
+  if(old && !notes.length && !settings){ // one-time move from the old localStorage cache
+    notes=old.notes||[]; settings=old.settings||null;
+    const ok1=await idbTx("notes", st=>notes.forEach(n=>n&&n.id&&st.put(n)));
+    const ok2=settings ? await idbTx("meta", st=>st.put(settings,"settings")) : true;
+    if(ok1&&ok2){ try{ localStorage.removeItem(cacheKey()); }catch{} }
+  } else if(old){ try{ localStorage.removeItem(cacheKey()); }catch{} }
+  if(notes.length||settings){ S.notes=new Map(notes.map(n=>[n.id,n])); if(settings) S.settings=settings; }
+}
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch{}
 function colRef(){ return S.db.collection("data/users/"+S.uid); }
 const writing = new Map(); // id -> promise chain (one write at a time per doc)
 function persist(id, data){ // data null => delete
   if(id==="_settings"){ S.settings=data; } else if(data) S.notes.set(id,data); else S.notes.delete(id);
-  saveCache(); scheduleRender(); scheduleReminderSync();
+  cacheWrite(id, data); scheduleRender(); scheduleReminderSync();
   if(S.mode!=="cloud") return Promise.resolve();
   const prev = writing.get(id) || Promise.resolve();
   const p = prev.catch(()=>{}).then(async ()=>{
@@ -439,7 +482,7 @@ function persist(id, data){ // data null => delete
     try{ data ? await ref.set(data) : await ref.delete(); }
     catch(e){
       if(e && e.code==="unavailable"){ await new Promise(r=>setTimeout(r,800+Math.random()*800)); data ? await ref.set(data) : await ref.delete(); }
-      else { toast(e && e.code==="quota_exceeded" ? "Storage full — delete some photos/notes" : "Couldn’t save to cloud (kept on this device)"); throw e; }
+      else { toast(e && e.code==="quota_exceeded" ? L("Storage full — delete some photos or notes") : L("Couldn’t save to cloud (kept on this device)")); throw e; }
     }
   });
   writing.set(id,p); return p;
@@ -463,11 +506,11 @@ function setupDictation(){
       document.querySelectorAll(".mic.live").forEach(b=>b.classList.remove("live"));
       if(state!=="idle"){ if(MIC.target) MIC.target.btn.classList.add("live"); return; }
       if(MIC.target&&MIC.target.partial) MIC.target.partial.classList.add("hidden");
-      if(reason==="not_granted") toast("mic blocked 🙅 — tap ur keyboard’s 🎤 instead");
-      else if(reason==="unavailable"){ document.body.classList.remove("has-dict"); S.dict=null; toast("voice typing isn’t available here"); }
-      else if(reason==="rate_limited") toast("too much talking rn 😅 try again in a sec");
-      else if(reason==="upstream_error") toast("mic glitched 😵 try again");
-      else if(reason==="time_limit") toast("1 hour of talking?? ok legend 🎤");
+      if(reason==="not_granted") toast(tx("mic blocked 🙅 — tap ur keyboard’s 🎤 instead","Microphone blocked — use your keyboard’s 🎤 instead"));
+      else if(reason==="unavailable"){ document.body.classList.remove("has-dict"); S.dict=null; toast(L("Voice typing isn’t available here")); }
+      else if(reason==="rate_limited") toast(tx("too much talking rn 😅 try again in a sec","Too many voice requests — try again shortly"));
+      else if(reason==="upstream_error") toast(tx("mic glitched 😵 try again","Microphone problem — try again"));
+      else if(reason==="time_limit") toast(tx("1 hour of talking?? ok legend 🎤","Voice typing stopped after 1 hour"));
     });
     render();
   }).catch(()=>{});
@@ -476,10 +519,10 @@ function dictStart(){
   if(!S.dict) return;
   S.dict.start().catch(e=>{
     const c=e&&e.code;
-    if(c==="not_granted") toast("mic blocked 🙅 — tap ur keyboard’s 🎤 instead");
-    else if(c==="unavailable"){ document.body.classList.remove("has-dict"); S.dict=null; toast("voice typing isn’t available here"); }
-    else if(c==="rate_limited") toast("too much talking rn 😅 try again in a sec");
-    else if(c==="upstream_error") toast("mic glitched 😵 try again");
+    if(c==="not_granted") toast(tx("mic blocked 🙅 — tap ur keyboard’s 🎤 instead","Microphone blocked — use your keyboard’s 🎤 instead"));
+    else if(c==="unavailable"){ document.body.classList.remove("has-dict"); S.dict=null; toast(L("Voice typing isn’t available here")); }
+    else if(c==="rate_limited") toast(tx("too much talking rn 😅 try again in a sec","Too many voice requests — try again shortly"));
+    else if(c==="upstream_error") toast(tx("mic glitched 😵 try again","Microphone problem — try again"));
   });
 }
 function bindMic(btn, el, partial, once){
@@ -510,25 +553,26 @@ const saveNote = n => { n.updated=Date.now(); return persist(n.id,n); };
 const saveSettings = s => persist("_settings", s);
 
 async function boot(){
-  loadCache(); render();
+  await loadCache(); render(); updateLockBtn(); gate();
   setupDictation();
   let user=null, db=null;
   try{ [user, db] = await Promise.all([claude.use("user"), claude.use("db")]); }catch{}
   const id = user ? await user.id().catch(()=>null) : null;
   if(!db || !id){ S.mode="local"; setSync(); render(); gate(); return; }
-  S.db=db; S.uid=id; loadCache(); S.mode="cloud-wait"; setSync(); render();
+  S.db=db; S.uid=id; await loadCache(); S.mode="cloud-wait"; setSync(); render();
   let loaded=false;
-  const timer=setTimeout(()=>{ if(!loaded){ toast("Can’t reach cloud yet — showing saved copy"); } },10000);
+  const timer=setTimeout(()=>{ if(!loaded){ toast(L("Can’t reach cloud yet — showing saved copy")); } },10000);
   colRef().onSnapshot(snap=>{
     const m=new Map(); let st=null;
     snap.docs.forEach(d=>{ const v=d.data(); if(!v) return; if(d.id==="_settings") st=v; else if(v.id) m.set(d.id, v); });
     S.notes=m; if(st) S.settings=st; else if(!snap.metadata.fromCache) S.settings=S.settings||null;
     if(!snap.metadata.fromCache){ loaded=true; clearTimeout(timer); S.mode="cloud"; S.cloudLoaded=true; }
     else if(S.mode!=="cloud") S.mode="cloud";
-    S.decCache.clear(); saveCache(); setSync(); updateLockBtn(); render(); gate();
-  }, err=>{ clearTimeout(timer); S.mode="local"; setSync(); toast("Cloud sync stopped — saving on this device"); render(); gate(); });
+    try{ snap.docChanges().forEach(ch=>cacheWrite(ch.doc.id, ch.type==="removed"?null:ch.doc.data())); }catch{}
+    S.decCache.clear(); setSync(); updateLockBtn(); render(); gate();
+  }, err=>{ clearTimeout(timer); S.mode="local"; setSync(); toast(L("Cloud sync stopped — saving on this device")); render(); gate(); });
 }
-function setSync(){ const d=$("#syncdot"); d.className="syncdot "+(S.mode==="cloud"?"ok":S.mode==="local"?"local":""); d.title = S.mode==="cloud"?"Synced to your private cloud":S.mode==="local"?"Saving on this device only":"Connecting…"; }
+function setSync(){ const d=$("#syncdot"); d.className="syncdot "+(S.mode==="cloud"?"ok":S.mode==="local"?"local":""); d.title = S.mode==="cloud"?L("Synced to your private cloud"):S.mode==="local"?L("Saving on this device only"):L("Connecting…"); }
 
 /* ---------- helpers ---------- */
 const isSecret = n => SECRET_TYPES.has(n.type) || n.locked;
@@ -536,11 +580,39 @@ function reminderInfo(n){
   if(n.type!=="reminder"||!n.due||n.done) return null;
   const due=new Date(n.due), now=new Date();
   const sod=new Date(now); sod.setHours(0,0,0,0); const eod=new Date(sod); eod.setDate(eod.getDate()+1);
-  if(due<now) return {cls:"overdue", label:"Overdue · "+fmtDue(due)};
-  if(due<eod) return {cls:"today", label:"Today "+due.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})};
+  if(due<now) return {cls:"overdue", label:L("Overdue · {d}",{d:fmtDue(due)})};
+  if(due<eod) return {cls:"today", label:L("Today {t}",{t:due.toLocaleTimeString(LOCALE(), {hour:"numeric",minute:"2-digit"})})};
   return {cls:"", label:fmtDue(due)};
 }
-function fmtDue(d){ return d.toLocaleString([], {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }
+function fmtDue(d){ return d.toLocaleString(LOCALE(), {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }
+function fmtDate(d){ return d.toLocaleDateString(LOCALE(), {day:"numeric",month:"short",year:"numeric"}); }
+/* documents: expiry status */
+function docInfo(n){
+  if(n.type!=="doc"||!n.expiry) return null;
+  const exp=new Date(n.expiry+"T00:00:00"); if(isNaN(exp)) return null;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const days=Math.round((exp-today)/864e5); const win=n.remind>0?n.remind:30;
+  if(days<0) return {cls:"overdue", days, label:L("Expired {n} days ago",{n:-days})};
+  if(days===0) return {cls:"overdue", days, label:L("Expires today")};
+  if(days<=win) return {cls:"today", days, label:L("Expires in {n} days",{n:days})};
+  return {cls:"", days, label:L("Valid till {d}",{d:fmtDate(exp)})};
+}
+const needsAttention = n => !n.trashed && !n.archived && ( (reminderInfo(n)&&["overdue","today"].includes(reminderInfo(n).cls)) || (docInfo(n)&&docInfo(n).cls) );
+/* photos */
+function photoFieldHTML(id, label, val){
+  return `<label class="f">${label}</label><div class="photofield" data-ph="${id}"><img class="photo ${val?"":"hidden"}" alt="" ${val?`src="${val}"`:""}>
+    <div class="row" style="margin-top:6px;flex-wrap:wrap"><label class="btn sm ghost phpick"><span>📷 ${val?L("Change photo"):L("Add photo")}</span><input type="file" accept="image/*" hidden></label>
+    <button type="button" class="btn sm ghost ${val?"":"hidden"}" data-rm>✕ ${L("Remove")}</button></div></div>`;
+}
+function bindPhotoField(root, id, onChange, maxLen){
+  const box=root.querySelector(`[data-ph="${id}"]`); if(!box) return;
+  const img=box.querySelector("img"), inp=box.querySelector("input"), rm=box.querySelector("[data-rm]"), lbl=box.querySelector(".phpick span");
+  const show=v=>{ if(v){ img.src=v; img.classList.remove("hidden"); rm.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); rm.classList.add("hidden"); } lbl.textContent="📷 "+(v?L("Change photo"):L("Add photo")); };
+  img.onclick=()=>viewPhoto(img.src);
+  inp.onchange=async e=>{ const f=e.target.files[0]; inp.value=""; if(!f) return; try{ const v=await compress(f,maxLen); onChange(v); show(v); }catch{ toast(L("Couldn’t read that image")); } };
+  rm.onclick=()=>{ onChange(null); show(null); };
+}
+function viewPhoto(src){ if(!src) return; sheet(`<div class="sheethead"><h2>📷</h2><button class="iconbtn" data-x>✕</button></div><img src="${src}" alt="" style="width:100%;border-radius:14px;display:block">`,(el,close)=>{ el.querySelector("[data-x]").onclick=close; }); }
 function nextDue(due, rep){
   const d=new Date(due); const now=new Date();
   const step = () => { if(rep==="daily")d.setDate(d.getDate()+1); else if(rep==="weekly")d.setDate(d.getDate()+7); else if(rep==="monthly")d.setMonth(d.getMonth()+1); else if(rep==="yearly")d.setFullYear(d.getFullYear()+1); };
@@ -563,7 +635,8 @@ function highlight(text){
 }
 function searchText(n){
   let s=[n.title,n.body,n.item,n.location,(n.tags||[]).join(" "),(n.checklist||[]).map(c=>c.t).join(" "),n.site,n.url,TYPES[n.type]?.n].join(" ");
-  const d=S.decCache.get(n.id); if(d) s+=" "+[d.username,d.body,d.notes].join(" ");
+  if(n.type==="doc") s+=" "+docKind(n.kind)+" "+(DOC_KINDS.find(x=>x[0]===n.kind)||["",""])[1];
+  const d=S.decCache.get(n.id); if(d) s+=" "+[d.username,d.body,d.notes,d.number,d.holder].join(" ");
   return s.toLowerCase();
 }
 
@@ -578,12 +651,13 @@ function counts(){
 }
 function renderChips(){
   const c=counts();
-  const items=[["all","All"],["pinned","📌 Pinned"],...Object.entries(TYPES).map(([k,v])=>[k,v.e+" "+({note:"Notes",idea:"Ideas",password:"Passwords",personal:"Personal",reminder:"Reminders",kept:"Kept"}[k])])];
+  const items=[["all",L("All")],["pinned","📌 "+L("Pinned")],...Object.entries(TYPES).map(([k,v])=>[k,v.e+" "+L({note:"Notes",idea:"Ideas",password:"Passwords",personal:"Personal",reminder:"Reminders",kept:"Kept",doc:"Docs"}[k])])];
   $("#chips").innerHTML=items.map(([k,l])=>`<button class="chip ${S.filter===k?"on":""}" data-f="${k}">${esc(l)}<span class="n">${c[k]||0}</span></button>`).join("")
-    + (S.filter==="archive"?`<button class="chip on" data-f="archive">🗄 Archive</button>`:"")
-    + (S.filter==="trash"?`<button class="chip on" data-f="trash">🗑 Trash</button>`:"");
+    + (S.filter==="archive"?`<button class="chip on" data-f="archive">🗄 ${L("Archive")}</button>`:"")
+    + (S.filter==="trash"?`<button class="chip on" data-f="trash">🗑 ${L("Trash")}</button>`:"")
+    + (S.filter==="attention"?`<button class="chip on" data-f="attention">⏰ ${L("Needs attention")}</button>`:"");
   $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;render()});
-  $("#colorfilter").innerHTML=COLORS.map(col=>`<button class="sw ${S.color===col?"on":""}" data-c="${col}" style="background:var(--c-${col})" title="${col==="none"?"No color":col}">${col==="none"?"∅":""}</button>`).join("");
+  $("#colorfilter").innerHTML=COLORS.map(col=>`<button class="sw ${S.color===col?"on":""}" data-c="${col}" style="background:var(--c-${col})" title="${col==="none"?L("No color"):col}">${col==="none"?"∅":""}</button>`).join("");
   $("#colorfilter").querySelectorAll(".sw").forEach(b=>b.onclick=()=>{S.color=S.color===b.dataset.c?null:b.dataset.c;render()});
 }
 function visibleNotes(){
@@ -594,6 +668,7 @@ function visibleNotes(){
     if(S.filter==="archive") return n.archived;
     if(n.archived) return false;
     if(S.filter==="pinned" && !n.pinned) return false;
+    if(S.filter==="attention" && !needsAttention(n)) return false;
     if(TYPES[S.filter] && n.type!==S.filter) return false;
     return true;
   });
@@ -607,31 +682,37 @@ function visibleNotes(){
 function cardHTML(n){
   const t=TYPES[n.type]||TYPES.note; const secret=isSecret(n); const d=S.decCache.get(n.id);
   let body="";
+  if(n.photo && !secret) body += `<img class="thumb" src="${n.photo}" alt="" loading="lazy">`;
   if(n.type==="kept"){
-    body += n.photo?`<img class="thumb" src="${n.photo}" alt="">`:"";
     body += `<div class="loc">${highlight(n.item||"")} → <b>${highlight(n.location||"")}</b></div>`;
     if(n.body) body+=`<div class="body">${highlight(n.body)}</div>`;
   } else if(n.type==="password"){
-    body += `<div class="body">${n.site&&n.site!==n.title?highlight(n.site)+"\n":""}${d&&d.username?"👤 "+highlight(d.username)+"\n":""}${unlocked()?"••••••••":"🔒 Locked"}</div>`;
+    body += `<div class="body">${n.site&&n.site!==n.title?highlight(n.site)+"\n":""}${d&&d.username?"👤 "+highlight(d.username)+"\n":""}${unlocked()?"••••••••":"🔒 "+L("Locked")}</div>`;
+  } else if(n.type==="doc"){
+    const num=d&&d.number?String(d.number).replace(/\s+/g,""):"";
+    const kindLine = (n.title && n.title!==docKind(n.kind)) ? esc(docKind(n.kind)) : "";
+    body += `<div class="body">${kindLine}${num?(kindLine?"\n":"")+"#  •••• "+esc(num.slice(-4)):""}${d&&d.holder?"\n👤 "+highlight(d.holder):""}${d&&(d.photo||d.photo2)?"\n📷 "+L("photo saved"):""}</div>`;
   } else if(secret){
-    body += `<div class="body">${unlocked()&&d?highlight(d.body||"").slice(0,400):"🔒 Locked — tap to unlock"}</div>`;
+    body += `<div class="body">${unlocked()&&d?highlight(d.body||"").slice(0,400):"🔒 "+L("Locked — tap to unlock")}</div>`;
   } else {
     if(n.body) body+=`<div class="body">${highlight(n.body)}</div>`;
     if(n.checklist&&n.checklist.length){
       const done=n.checklist.filter(c=>c.d).length;
       body+=n.checklist.slice(0,6).map(c=>`<div class="check ${c.d?"done":""}">${c.d?"☑":"☐"} <span>${highlight(c.t)}</span></div>`).join("");
-      if(n.checklist.length>6) body+=`<div class="tag">+${n.checklist.length-6} more · ${done}/${n.checklist.length} done</div>`;
+      if(n.checklist.length>6) body+=`<div class="tag">${L("+{n} more · {d}/{t} done",{n:n.checklist.length-6,d:done,t:n.checklist.length})}</div>`;
     }
   }
-  const ri=reminderInfo(n);
-  const meta=[`<span class="badge">${t.e} ${t.n}</span>`];
+  const ri=reminderInfo(n), di=docInfo(n);
+  const meta=[`<span class="badge">${t.e} ${TN(n.type)}</span>`];
   if(ri) meta.push(`<span class="badge ${ri.cls}">⏰ ${esc(ri.label)}</span>`);
-  if(n.type==="reminder"&&n.done) meta.push(`<span class="badge">✓ Done</span>`);
-  if(n.repeat&&n.repeat!=="none"&&n.type==="reminder") meta.push(`<span class="badge">↻ ${esc(n.repeat)}</span>`);
+  if(di) meta.push(`<span class="badge ${di.cls}">📅 ${esc(di.label)}</span>`);
+  if(secret && n.type!=="doc" && d && d.photo) meta.push(`<span class="badge">📷</span>`);
+  if(n.type==="reminder"&&n.done) meta.push(`<span class="badge">✓ ${L("Done")}</span>`);
+  if(n.repeat&&n.repeat!=="none"&&n.type==="reminder") meta.push(`<span class="badge">↻ ${esc(L(n.repeat))}</span>`);
   (n.tags||[]).forEach(tg=>meta.push(`<span class="tag">#${highlight(tg)}</span>`));
   return `<article class="card" data-id="${esc(n.id)}" style="background:var(--c-${n.color||"none"})">
     ${n.pinned?'<span class="pinmark">📌</span>':""}
-    ${n.title||n.type!=="kept"?`<h3>${highlight(n.title||"Untitled")}</h3>`:""}${body}
+    ${n.title||n.type!=="kept"?`<h3>${highlight(n.title||L("Untitled"))}</h3>`:""}${body}
     <div class="meta">${meta.join("")}</div></article>`;
 }
 function render(){
@@ -640,35 +721,35 @@ function render(){
   if(S.mode==="local" && !NATIVE) h+=`<div class="banner info">⚠️<div>${tx("<b>offline mode 📴</b>saving on this device only. open signed in to claude.ai to sync — and back up often, bestie.","<b>Saving on this device only</b>Open this page signed in to claude.ai to sync privately across devices. Use Menu → Backup often.")}</div></div>`;
   // due reminders banner
   if(S.filter==="all"&&!S.q){
-    const due=[...S.notes.values()].filter(n=>!n.trashed&&!n.archived&&reminderInfo(n)&&["overdue","today"].includes(reminderInfo(n).cls));
-    if(due.length) h+=`<div class="banner due">⏰<div><b>${due.length} ${due.length>1?"reminders":"reminder"} ${tx("calling u 📣",due.length>1?"need attention":"needs attention")}</b>${due.slice(0,3).map(n=>esc(n.title||"Reminder")).join(" · ")}</div><button class="btn sm" id="seeDue">${tx("peek 👀","View")}</button></div>`;
+    const due=[...S.notes.values()].filter(needsAttention);
+    if(due.length) h+=`<div class="banner due">⏰<div><b>${due.length===1?tx("1 thing calling u 📣",L("1 item needs attention")):tx(due.length+" things calling u 📣",L("{n} items need attention",{n:due.length}))}</b>${due.slice(0,3).map(n=>esc(n.title||TN(n.type))+(docInfo(n)?" ("+esc(docInfo(n).label)+")":"")).join(" · ")}</div><button class="btn sm" id="seeDue">${tx("peek 👀","View")}</button></div>`;
   }
   const arr=visibleNotes();
-  if(S.filter==="trash"&&arr.length) h+=`<div class="listhead"><div class="sectionlabel">Trash · auto-cleared after 30 days</div><button class="btn sm ghost" id="emptyTrash">Empty trash</button></div>`;
+  if(S.filter==="trash"&&arr.length) h+=`<div class="listhead"><div class="sectionlabel">${L("Trash · auto-cleared after 30 days")}</div><button class="btn sm ghost" id="emptyTrash">${L("Empty trash")}</button></div>`;
   if(!arr.length){
     const lockHint = vaultReady()&&!unlocked()?"<br><small>"+tx("unlock the vault to search inside ur secrets 🔐","Unlock the vault to search inside passwords & personal notes.")+"</small>":"";
-    const msg = S.q?["🔍", tx("<div class=\"h\">no matches</div>nothing for “"+esc(S.q)+"” 🤷","<div class=\"h\">No matches</div>Nothing found for “"+esc(S.q)+"”")+lockHint]
+    const msg = S.q?["🔍", tx("<div class=\"h\">no matches</div>nothing for “"+esc(S.q)+"” 🤷",L("<div class=\"h\">No matches</div>Nothing found for “{q}”",{q:esc(S.q)}))+lockHint]
       : S.filter==="trash"?["🗑",tx("<div class=\"h\">trash is empty</div>clean girl aesthetic ✨","<div class=\"h\">Trash is empty</div>")] : S.filter==="archive"?["🗄",tx("<div class=\"h\">nothing archived</div>","<div class=\"h\">Nothing archived</div>")]
       : [tx("🫧","✨"),tx("<div class=\"h\">it’s giving… empty</div>tap <b>＋ add</b> to save a note, password, idea, reminder or where u kept something","<div class=\"h\">Nothing here yet</div>Tap <b>＋</b> to save a note, password, idea, reminder or where you kept something.")];
     h+=`<div class="empty"><div class="big">${msg[0]}</div>${msg[1]}</div>`;
   } else {
     const pinned=arr.filter(n=>n.pinned&&S.filter!=="trash"), rest=arr.filter(n=>!n.pinned||S.filter==="trash");
-    const sortSel=`<select class="sortsel" id="sortSel">${[["updated","Recently edited"],["created","Newest"],["title","A–Z"],["due","Due date"]].map(([v,l])=>`<option value="${v}" ${S.sort===v?"selected":""}>${l}</option>`).join("")}</select>`;
-    if(pinned.length){ h+=`<div class="listhead"><div class="sectionlabel">📌 Pinned</div>${sortSel}</div><div class="grid ${LAYOUT==="list"?"list":""}">${pinned.map(cardHTML).join("")}</div>`; }
-    if(rest.length){ h+=`<div class="listhead"><div class="sectionlabel">${pinned.length?"Others":S.filter==="trash"?"":"All"}</div>${pinned.length?"":sortSel}</div><div class="grid ${LAYOUT==="list"?"list":""}">${rest.map(cardHTML).join("")}</div>`; }
+    const sortSel=`<select class="sortsel" id="sortSel">${[["updated","Recently edited"],["created","Newest"],["title","A–Z"],["due","Due date"]].map(([v,l])=>`<option value="${v}" ${S.sort===v?"selected":""}>${L(l)}</option>`).join("")}</select>`;
+    if(pinned.length){ h+=`<div class="listhead"><div class="sectionlabel">📌 ${L("Pinned")}</div>${sortSel}</div><div class="grid ${LAYOUT==="list"?"list":""}">${pinned.map(cardHTML).join("")}</div>`; }
+    if(rest.length){ h+=`<div class="listhead"><div class="sectionlabel">${pinned.length?L("Others"):S.filter==="trash"?"":L("All")}</div>${pinned.length?"":sortSel}</div><div class="grid ${LAYOUT==="list"?"list":""}">${rest.map(cardHTML).join("")}</div>`; }
   }
   m.innerHTML=h;
   m.querySelectorAll(".card").forEach(c=>c.onclick=()=>openNote(c.dataset.id));
-  const sd=$("#seeDue"); if(sd) sd.onclick=()=>{S.filter="reminder";S.sort="due";render()};
+  const sd=$("#seeDue"); if(sd) sd.onclick=()=>{S.filter="attention";render()};
   const ss=$("#sortSel"); if(ss) ss.onchange=()=>{S.sort=ss.value;render()};
-  const et=$("#emptyTrash"); if(et) et.onclick=()=>confirmBox("Empty trash?","Everything in trash will be deleted forever.","Delete forever",async()=>{for(const n of [...S.notes.values()].filter(n=>n.trashed)) persist(n.id,null); toast("Trash emptied");});
+  const et=$("#emptyTrash"); if(et) et.onclick=()=>confirmBox(L("Empty trash?"),L("Everything in trash will be deleted forever."),L("Delete forever"),async()=>{for(const n of [...S.notes.values()].filter(n=>n.trashed)) persist(n.id,null); toast(L("Trash emptied"));});
   // decrypt visible secrets in background for search/preview
   if(unlocked()) [...S.notes.values()].filter(n=>isSecret(n)&&n.enc&&!S.decCache.has(n.id)).forEach(async n=>{try{S.decCache.set(n.id,await dec(n.enc)); scheduleRender();}catch{}});
 }
 function renderHey(){
-  const h=new Date().getHours(); const g=isGZ()?(h<5?"up late? 🌙":h<12?"gm bestie ☀️":h<17?"heyy 👋":h<21?"good evening 🌆":"night owl mode 🦉"):(h<12?"Good morning":h<17?"Good afternoon":"Good evening");
-  const c=counts(); const due=[...S.notes.values()].filter(n=>!n.trashed&&!n.archived&&reminderInfo(n)&&["overdue","today"].includes(reminderInfo(n).cls)).length;
-  $("#hey").innerHTML=`${g} · <b>${c.all}</b> thing${c.all===1?"":"s"} saved${due?` · <b>${due}</b> due`:""}`;
+  const h=new Date().getHours(); const g=(isGZ()&&LANG==="en")?(h<5?"up late? 🌙":h<12?"gm bestie ☀️":h<17?"heyy 👋":h<21?"good evening 🌆":"night owl mode 🦉"):L(h<12?"Good morning":h<17?"Good afternoon":"Good evening");
+  const c=counts(); const due=[...S.notes.values()].filter(needsAttention).length;
+  $("#hey").innerHTML=`${g} · ${(LANG==="en"&&c.all===1)?"<b>1</b> thing saved":L("{n} things saved",{n:`<b>${c.all}</b>`})}${due?` · ${L("{n} due",{n:`<b>${due}</b>`})}`:""}`;
 }
 function confetti(){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -705,12 +786,12 @@ function toast(msg, action, fn){
 }
 function confirmBox(title, text, okLabel, fn){
   sheet(`<div class="sheethead"><h2>${esc(title)}</h2></div><p style="color:var(--muted)">${esc(text)}</p>
-    <div class="footbar"><button class="btn ghost" data-x>Cancel</button><button class="btn danger" data-ok style="flex:1">${esc(okLabel)}</button></div>`,
+    <div class="footbar"><button class="btn ghost" data-x>${L("Cancel")}</button><button class="btn danger" data-ok style="flex:1">${esc(okLabel)}</button></div>`,
     (el,close)=>{ el.querySelector("[data-x]").onclick=close; el.querySelector("[data-ok]").onclick=()=>{close();fn();}; });
 }
 async function copy(text, label="Copied"){
-  if(NATIVE){ try{ YaadNative.copy(String(text)); toast(label); }catch{ toast("Couldn’t copy"); } return; }
-  try{ await navigator.clipboard.writeText(text); toast(label); }catch{ toast("Couldn’t copy — long-press to select"); }
+  if(NATIVE){ try{ YaadNative.copy(String(text)); toast(label); }catch{ toast(L("Couldn’t copy")); } return; }
+  try{ await navigator.clipboard.writeText(text); toast(label); }catch{ toast(L("Couldn’t copy — long-press to select")); }
 }
 
 /* ---------- LOGIN: PIN / PATTERN / FINGERPRINT ---------- */
@@ -734,7 +815,7 @@ let AUTOLOCK_MIN=ls.get("yaad.autolock",5);
 setInterval(()=>{ if(S.key && !(GATE.view||"").startsWith("setup") && Date.now()-S.lastActive>AUTOLOCK_MIN*60000) lockApp(); },10000);
 let hiddenAt=0;
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hiddenAt=Date.now(); else if(S.key && hiddenAt && Date.now()-hiddenAt>60000 && !(GATE.view||"").startsWith("setup")) lockApp(); });
-function updateLockBtn(){ const b=$("#lockBtn"); b.textContent="🔒"; b.title="Lock app"; b.classList.toggle("hidden", !vaultReady()); }
+function updateLockBtn(){ const b=$("#lockBtn"); b.textContent="🔒"; b.title=L("Lock app"); b.classList.toggle("hidden", !vaultReady()); }
 $("#lockBtn").onclick=()=>{ lockApp(); };
 function askUnlock(then){ if(unlocked()) return then&&then(); if(then) GATE.thens.push(then); gate(); }
 
@@ -755,7 +836,7 @@ function showLogin(tab){
   tab = tab || ls.get("yaad.loginTab","pin");
   if((tab==="pattern"&&!hasPat)||(tab==="bio"&&!hasBio)) tab="pin";
   const h=new Date().getHours();
-  const hi=isGZ()?(h<5?"up late? 🌙":h<12?"gm bestie ☀️":h<17?"heyy, welcome back 👋":"welcome back 🌆"):(h<12?"Good morning":h<17?"Good afternoon":"Good evening");
+  const hi=(isGZ()&&LANG==="en")?(h<5?"up late? 🌙":h<12?"gm bestie ☀️":h<17?"heyy, welcome back 👋":"welcome back 🌆"):L(h<12?"Good morning":h<17?"Good afternoon":"Good evening");
   const tabs=[["pin",tx("🔢 PIN","PIN")]].concat(hasPat?[["pattern",tx("✍️ pattern","Pattern")]]:[]).concat(hasBio?[["bio",tx("👆 finger","Fingerprint")]]:[]);
   const el=showLock(`<div class="lk">
     <div class="lk-brand">${brandHTML()}</div>
@@ -771,7 +852,7 @@ function showLogin(tab){
   const fail=(msg)=>{ noteFail(); err.textContent=msg; const lk=el.querySelector(".lk"); lk.classList.remove("shake"); void lk.offsetWidth; lk.classList.add("shake"); checkLockout(); };
   const busy=()=>{ err.textContent=tx("checking… 🔍","Checking…"); };
   let lockTimer=null;
-  function checkLockout(){ const left=lockoutLeft(); body.classList.toggle("disabled", left>0); if(left>0){ err.textContent=tx(`too many tries 😬 wait ${Math.ceil(left/1000)}s`,`Too many attempts. Try again in ${Math.ceil(left/1000)}s`); clearTimeout(lockTimer); lockTimer=setTimeout(checkLockout,1000); } else if(body.classList.contains("was-locked")){ err.textContent=""; } body.classList.toggle("was-locked",left>0); return left>0; }
+  function checkLockout(){ const left=lockoutLeft(); body.classList.toggle("disabled", left>0); if(left>0){ err.textContent=tx(`too many tries 😬 wait ${Math.ceil(left/1000)}s`,L("Too many attempts. Try again in {n}s",{n:Math.ceil(left/1000)})); clearTimeout(lockTimer); lockTimer=setTimeout(checkLockout,1000); } else if(body.classList.contains("was-locked")){ err.textContent=""; } body.classList.toggle("was-locked",left>0); return left>0; }
   if(tab==="pin"){
     pinPad(body, {len:v.len||0, onDone:async pin=>{ if(checkLockout()) return; busy(); try{ await finishUnlock(await deriveRaw(pin,v.salt)); }catch{ fail(tx("nope, wrong PIN 🙅","Wrong PIN")); body._reset(); } },
       extra: hasBio?{label:"👆", fn:()=>showLogin("bio")}:null});
@@ -950,7 +1031,7 @@ function showForgot(){
     <div class="lk-title">${tx("forgot ur PIN? 😭","Forgot your PIN?")}</div>
     <div class="lk-sub" style="text-align:left">${tx("try ur pattern or fingerprint first if u set one up.","Try your pattern or fingerprint first if you set one up.")}<br><br>
     ${tx("ur passwords & private notes are encrypted with ur PIN — <b>nobody can recover them, not even us</b>.","Your passwords and private notes are encrypted with your PIN — <b>they can’t be recovered by anyone</b>.")}
-    ${tx(`resetting deletes those <b>${encCount}</b> locked item(s) and lets u set a new PIN. ur normal notes stay.`,`Resetting deletes those <b>${encCount}</b> locked item(s) and lets you set a new PIN. Your other notes are kept.`)}</div>
+    ${tx(`resetting deletes those <b>${encCount}</b> locked item(s) and lets u set a new PIN. ur normal notes stay.`,L("Resetting deletes those <b>{n}</b> locked item(s) and lets you set a new PIN. Your other notes are kept.",{n:encCount}))}</div>
     <input class="in" id="rsTxt" placeholder="${tx("type RESET to confirm","Type RESET to confirm")}" style="text-align:center;max-width:260px" autocomplete="off">
     <button class="btn danger" id="rsGo" style="width:100%;max-width:260px">${tx("reset lock","Reset lock")}</button>
     <button class="lk-link" id="rsBack">${tx("← nvm, take me back","← Back")}</button></div>`);
@@ -973,13 +1054,17 @@ function securityMenu(){
     ${BIO.ok?`<button class="mi" data-a="bio">👆 <span>${bioHere?tx("redo fingerprint","Re-register fingerprint"):tx("set up fingerprint","Set up fingerprint")}<small>${bioHere?tx("fingerprint is on for this device ✓","On for this device"):tx("this device only","This device only")}</small></span></button>`
       :`<div class="mi" style="opacity:.6">👆 <span>${tx("fingerprint","Fingerprint")}<small>${tx("not available in this browser/view","Not available in this browser or view")}</small></span></div>`}
     ${bioHere?`<button class="mi" data-a="biooff">🚫 <span>${tx("turn off fingerprint here","Turn off fingerprint on this device")}</span></button>`:""}
+    <div class="toggle"><span>🛡 ${L("Privacy shield")}<small>${NATIVE?L("Blocks screenshots and hides Yaad’s content in the recent-apps screen"):L("Blurs Yaad when you switch to another app")}</small></span><button class="switch ${SHIELD?"on":""}" id="swShield" type="button"></button></div>
+    ${NATIVE?`<div class="toggle"><span>📌 ${L("Pinned notes on widget")}<small>${L("Show pinned notes on the home screen widget. Locked notes never appear.")}</small></span><button class="switch ${WIDGET_PINS?"on":""}" id="swWidget" type="button"></button></div>`:""}
     <div style="padding:14px 6px 4px;font-weight:700">${tx("auto-lock after","Auto-lock after")}</div>
-    <div class="segs">${[1,5,15,30].map(m=>`<button class="btn sm ${AUTOLOCK_MIN===m?"on":""}" data-al="${m}">${m} min</button>`).join("")}</div>
+    <div class="segs">${[1,5,15,30].map(m=>`<button class="btn sm ${AUTOLOCK_MIN===m?"on":""}" data-al="${m}">${L("{m} min",{m})}</button>`).join("")}</div>
     <button class="mi" data-a="lock" style="margin-top:10px">🔒 <span>${tx("lock now","Lock now")}</span></button></div>`,
   (el,close)=>{ el.querySelector("[data-x]").onclick=close; const on=(a,f)=>{const b=el.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>{close();f();};};
     on("pin",()=>startFlow("change")); on("pat",()=>startFlow("pattern")); on("bio",()=>startFlow("bio")); on("lock",lockApp);
     on("patoff",async()=>{ const vv={...S.settings.vault}; delete vv.pattern; await saveSettings({...S.settings, vault:vv}); ls.set("yaad.loginTab","pin"); toast(tx("pattern off","Pattern turned off")); });
     on("biooff",async()=>{ if(NATIVE){ YaadNative.bioRemove(); ls.set("yaad.loginTab","pin"); toast(tx("fingerprint off","Fingerprint turned off")); return; } const id=ls.get("yaad.bioId",null); const vv={...S.settings.vault, bios:(S.settings.vault.bios||[]).filter(b=>b.credId!==id)}; await saveSettings({...S.settings, vault:vv}); ls.set("yaad.bioId",null); toast(tx("fingerprint off","Fingerprint turned off")); });
+    el.querySelector("#swShield").onclick=e=>{ SHIELD=!SHIELD; ls.set("yaad.shield",SHIELD); e.currentTarget.classList.toggle("on",SHIELD); applyShield(); toast(SHIELD?L("Privacy shield on"):L("Privacy shield off")); };
+    const sw2=el.querySelector("#swWidget"); if(sw2) sw2.onclick=e=>{ WIDGET_PINS=!WIDGET_PINS; ls.set("yaad.widgetPins",WIDGET_PINS); e.currentTarget.classList.toggle("on",WIDGET_PINS); syncWidget(); };
     el.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>{ AUTOLOCK_MIN=+b.dataset.al; ls.set("yaad.autolock",AUTOLOCK_MIN); el.querySelectorAll("[data-al]").forEach(x=>x.classList.toggle("on",x===b)); });
   });
 }
@@ -987,15 +1072,18 @@ function securityMenu(){
 /* ---------- new / open ---------- */
 $("#fab").onclick=()=>{
   sheet(`<div class="sheethead"><h2>${tx("what we saving? ✨","What do you want to save?")}</h2><button class="iconbtn" data-x>✕</button></div>
-    <div class="typegrid">${S.dict?`<button class="typebtn voice" data-voice><span class="e">🎙️</span><span><b>${tx("voice note","Voice note")}</b><small>${tx("just talk, we’ll type it for u","Speak and it types for you")}</small></span></button>`:""}${Object.entries(TYPES).map(([k,v])=>`<button class="typebtn" data-t="${k}" style="background:var(--c-${({note:"blue",idea:"yellow",password:"purple",personal:"pink",reminder:"orange",kept:"green"})[k]})"><span class="e">${v.e}</span><b>${v.n}</b><small>${tx(v.d,v.dc)}</small></button>`).join("")}</div>`,
+    <div class="typegrid">${S.dict?`<button class="typebtn voice" data-voice><span class="e">🎙️</span><span><b>${tx("voice note","Voice note")}</b><small>${tx("just talk, we’ll type it for u","Speak and it types for you")}</small></span></button>`:""}${Object.entries(TYPES).map(([k,v])=>`<button class="typebtn" data-t="${k}" style="background:var(--c-${TYPE_COLOR[k]})"><span class="e">${v.e}</span><b>${TN(k)}</b><small>${tx(v.d,v.dc)}</small></button>`).join("")}</div>`,
   (el,close)=>{ el.querySelector("[data-x]").onclick=close;
     el.querySelectorAll(".typebtn[data-t]").forEach(b=>b.onclick=()=>{close(); newNote(b.dataset.t);});
     const v=el.querySelector("[data-voice]"); if(v) v.onclick=()=>{ dictStart(); close(); S.pendingMic="fBody"; newNote("note"); }; });
 };
-function newNote(type){
-  const n={id:uidGen(), type, title:"", body:"", color:type==="idea"?"yellow":type==="password"?"blue":type==="personal"?"purple":type==="reminder"?"orange":type==="kept"?"green":"none",
+function newNote(type, pre){
+  if(!TYPES[type]) type="note";
+  const n={id:uidGen(), type, title:"", body:"", color:type==="idea"?"yellow":type==="password"?"blue":type==="personal"?"purple":type==="reminder"?"orange":type==="kept"?"green":type==="doc"?"teal":"none",
     pinned:false, tags:[], created:Date.now(), updated:Date.now()};
   if(type==="reminder"){ const d=new Date(Date.now()+60*60000); d.setMinutes(0); n.due=toLocalInput(d); n.repeat="none"; }
+  if(type==="doc"){ n.kind="aadhaar"; n.remind=30; }
+  if(pre) Object.assign(n, pre);
   if(SECRET_TYPES.has(type)) return askUnlock(()=>editor(n,true));
   editor(n,true);
 }
@@ -1006,60 +1094,74 @@ async function openNote(id){
   editor(n,false);
 }
 function trashActions(n){
-  sheet(`<div class="sheethead"><h2>${esc(n.title||"Untitled")}</h2><button class="iconbtn" data-x>✕</button></div>
-    <div class="menu"><button class="mi" data-a="restore">♻️ Restore</button><button class="mi" data-a="del" style="color:var(--danger)">🗑 Delete forever</button></div>`,
+  sheet(`<div class="sheethead"><h2>${esc(n.title||L("Untitled"))}</h2><button class="iconbtn" data-x>✕</button></div>
+    <div class="menu"><button class="mi" data-a="restore">♻️ ${L("Restore")}</button><button class="mi" data-a="del" style="color:var(--danger)">🗑 ${L("Delete forever")}</button></div>`,
   (el,close)=>{ el.querySelector("[data-x]").onclick=close;
-    el.querySelector('[data-a=restore]').onclick=()=>{close(); delete n.trashed; delete n.trashedAt; saveNote({...n}); toast("Restored");};
-    el.querySelector('[data-a=del]').onclick=()=>{close(); persist(n.id,null); toast("Deleted forever");}; });
+    el.querySelector('[data-a=restore]').onclick=()=>{close(); delete n.trashed; delete n.trashedAt; saveNote({...n}); toast(L("Restored"));};
+    el.querySelector('[data-a=del]').onclick=()=>{close(); persist(n.id,null); toast(L("Deleted forever"));}; });
 }
 
 /* ---------- editor ---------- */
 async function editor(orig, isNew){
   const n=JSON.parse(JSON.stringify(orig));
-  let secretData={username:"",password:"",url:"",notes:"",body:""};
-  if(isSecret(n)&&n.enc){ try{ secretData={...secretData, ...(await dec(n.enc))}; }catch{ toast("Couldn’t decrypt this item"); return; } }
-  else if(n.type==="personal"||n.locked){ secretData.body=n.body||""; }
+  let secretData={username:"",password:"",url:"",notes:"",body:"",photo:null,photo2:null,number:"",holder:"",issued:""};
+  if(isSecret(n)&&n.enc){ try{ secretData={...secretData, ...(await dec(n.enc))}; }catch{ toast(L("Couldn’t decrypt this item")); return; } }
+  else if(n.type==="personal"||n.locked){ secretData.body=n.body||""; secretData.photo=n.photo||null; }
+  let photo = (n.type==="personal"||n.locked||n.type==="doc") ? secretData.photo : (n.photo||null);
+  let photo2 = secretData.photo2||null;
   const t=TYPES[n.type];
   const colorSw=COLORS.map(c=>`<button class="sw ${(n.color||"none")===c?"on":""}" data-col="${c}" style="background:var(--c-${c})" title="${c}">${c==="none"?"∅":""}</button>`).join("");
   let fields="";
   if(n.type==="password"){
-    fields=`<label class="f">Website / App</label><input class="in" id="fSite" value="${esc(n.site||"")}" placeholder="e.g. Gmail, SBI netbanking">
-      <label class="f">Username / Email</label><input class="in" id="fUser" value="${esc(secretData.username)}" autocomplete="off">
-      <label class="f">Password</label><div class="pwbox"><input class="in" id="fPw" type="password" value="${esc(secretData.password)}" autocomplete="new-password">
-      <button class="btn sm" id="pwShow" type="button">👁</button><button class="btn sm" id="pwCopy" type="button">📋</button><button class="btn sm" id="pwGen" type="button" title="Generate">🎲</button></div>
+    fields=`<label class="f">${L("Website / App")}</label><input class="in" id="fSite" value="${esc(n.site||"")}" placeholder="${L("e.g. Gmail, SBI netbanking")}">
+      <label class="f">${L("Username / Email")}</label><input class="in" id="fUser" value="${esc(secretData.username)}" autocomplete="off">
+      <label class="f">${L("Password")}</label><div class="pwbox"><input class="in" id="fPw" type="password" value="${esc(secretData.password)}" autocomplete="new-password">
+      <button class="btn sm" id="pwShow" type="button">👁</button><button class="btn sm" id="pwCopy" type="button">📋</button><button class="btn sm" id="pwGen" type="button" title="${L("Generate")}">🎲</button></div>
       <div class="strength"><i id="pwBar"></i></div><div class="strlabel" id="pwLbl"></div>
-      <label class="f">Link</label><input class="in" id="fUrl" value="${esc(secretData.url)}" placeholder="https://…" inputmode="url">
-      <label class="f">Notes (security Q&A, PIN hints…)</label><textarea class="in" id="fNotes" style="min-height:80px">${esc(secretData.notes)}</textarea>`;
+      <label class="f">${L("Link")}</label><input class="in" id="fUrl" value="${esc(secretData.url)}" placeholder="https://…" inputmode="url">
+      <label class="f">${L("Notes (security Q&A, PIN hints…)")}</label><textarea class="in" id="fNotes" style="min-height:80px">${esc(secretData.notes)}</textarea>`;
   } else if(n.type==="kept"){
-    fields=`<label class="f">What</label><input class="in" id="fItem" value="${esc(n.item||"")}" placeholder="e.g. Passport, spare car key">
-      <label class="f">Where I kept it</label><input class="in" id="fLoc" value="${esc(n.location||"")}" placeholder="e.g. Bedroom cupboard, top shelf, blue file">
-      <label class="f">Photo of the spot (optional)</label><input type="file" accept="image/*" id="fPhoto" class="in">
-      <img class="photo ${n.photo?"":"hidden"}" id="photoPrev" src="${n.photo||""}" alt=""><button class="btn sm ghost ${n.photo?"":"hidden"}" id="photoDel" style="margin-top:6px">Remove photo</button>
-      <label class="f">Notes</label><textarea class="in" id="fBody" style="min-height:80px">${esc(n.body||"")}</textarea>`;
+    fields=`<label class="f">${L("What")}</label><input class="in" id="fItem" value="${esc(n.item||"")}" placeholder="${L("e.g. Passport, spare car key")}">
+      <label class="f">${L("Where I kept it")}</label><input class="in" id="fLoc" value="${esc(n.location||"")}" placeholder="${L("e.g. Bedroom cupboard, top shelf, blue file")}">
+      ${photoFieldHTML("p1", L("Photo of the spot (optional)"), photo)}
+      <label class="f">${L("Notes")}</label><textarea class="in" id="fBody" style="min-height:80px">${esc(n.body||"")}</textarea>`;
+  } else if(n.type==="doc"){
+    const rem=[[0,"No reminder"],[1,"1 day before"],[7,"1 week before"],[15,"15 days before"],[30,"30 days before"],[60,"60 days before"]];
+    fields=`<label class="f">${L("Document type")}</label><select class="in" id="fKind">${DOC_KINDS.map(([k,l])=>`<option value="${k}" ${n.kind===k?"selected":""}>${esc(L(l))}</option>`).join("")}</select>
+      <label class="f">${L("Number")}</label><div class="pwbox"><input class="in" id="fNum" value="${esc(secretData.number)}" autocomplete="off" placeholder="${L("e.g. policy or card number")}"><button class="btn sm" id="numCopy" type="button">📋</button></div>
+      <label class="f">${L("Name on document")}</label><input class="in" id="fHolder" value="${esc(secretData.holder)}" autocomplete="off">
+      <div class="row"><div style="flex:1"><label class="f">${L("Issued on")}</label><input class="in" type="date" id="fIssued" value="${esc(secretData.issued)}"></div>
+      <div style="flex:1"><label class="f">${L("Expires on")}</label><input class="in" type="date" id="fExp" value="${esc(n.expiry||"")}"></div></div>
+      <label class="f">${L("Remind me")}</label><select class="in" id="fRemind">${rem.map(([v,l])=>`<option value="${v}" ${(n.remind??30)==v?"selected":""}>${L(l)}</option>`).join("")}</select>
+      <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">${NATIVE?L("🔔 You’ll get a notification before it expires, and on the day."):L("⏰ It shows at the top of Yaad when renewal is near.")}</p>
+      ${photoFieldHTML("p1", L("Front photo"), photo)}
+      ${photoFieldHTML("p2", L("Back photo"), photo2)}
+      <label class="f">${L("Notes")}</label><textarea class="in" id="fNotes" style="min-height:80px" placeholder="${L("Agent number, customer care, where the original is kept…")}">${esc(secretData.notes)}</textarea>`;
   } else {
     const isPriv = n.type==="personal"||n.locked;
-    fields=`${n.type==="reminder"?`<div class="row"><div style="flex:1.4"><label class="f">When</label><input class="in" type="datetime-local" id="fDue" value="${esc(n.due||"")}"></div>
-      <div style="flex:1"><label class="f">Repeat</label><select class="in" id="fRep">${["none","daily","weekly","monthly","yearly"].map(r=>`<option ${n.repeat===r?"selected":""}>${r}</option>`).join("")}</select></div></div>`:""}
-      <label class="f">${n.type==="idea"?"The idea":"Details"}</label><textarea class="in" id="fBody" placeholder="${n.type==="idea"?"What if…":"Start typing…"}">${esc(isPriv?secretData.body:(n.body||""))}</textarea>
-      ${(n.type==="note"||n.type==="idea")?`<label class="f">Checklist</label><div id="cl"></div><button class="btn sm ghost" id="clAdd" type="button">＋ Add item</button>`:""}`;
+    fields=`${n.type==="reminder"?`<div class="row"><div style="flex:1.4"><label class="f">${L("When")}</label><input class="in" type="datetime-local" id="fDue" value="${esc(n.due||"")}"></div>
+      <div style="flex:1"><label class="f">${L("Repeat")}</label><select class="in" id="fRep">${["none","daily","weekly","monthly","yearly"].map(r=>`<option value="${r}" ${n.repeat===r?"selected":""}>${L(r)}</option>`).join("")}</select></div></div>`:""}
+      <label class="f">${n.type==="idea"?L("The idea"):L("Details")}</label><textarea class="in" id="fBody" placeholder="${n.type==="idea"?L("What if…"):L("Start typing…")}">${esc(isPriv?secretData.body:(n.body||""))}</textarea>
+      ${(n.type==="note"||n.type==="idea")?`<label class="f">${L("Checklist")}</label><div id="cl"></div><button class="btn sm ghost" id="clAdd" type="button">＋ ${L("Add item")}</button>`:""}
+      ${photoFieldHTML("p1", L("Photo"), photo)}`;
   }
-  const html=`<div class="sheethead"><span style="font-size:22px">${t.e}</span><h2>${isNew?"New "+t.n:t.n}</h2>
-    <button class="iconbtn" id="eShare" title="Share" aria-label="Share">📤</button><button class="iconbtn" id="ePin" title="Pin">${n.pinned?"📌":"📍"}</button><button class="iconbtn" id="eMore" title="More">⋯</button><button class="iconbtn" data-x>✕</button></div>
-    <input class="titlein" id="fTitle" value="${esc(n.title||"")}" placeholder="${n.type==="password"?"Title (e.g. Gmail – personal)":n.type==="kept"?"Title (optional)":"Title"}">
+  const html=`<div class="sheethead"><span style="font-size:22px">${t.e}</span><h2>${isNew?L("New {t}",{t:TN(n.type)}):TN(n.type)}</h2>
+    <button class="iconbtn" id="eShare" title="${L("Share")}" aria-label="${L("Share")}">📤</button><button class="iconbtn" id="ePin" title="${L("Pin")}">${n.pinned?"📌":"📍"}</button><button class="iconbtn" id="eMore" title="${L("More")}">⋯</button><button class="iconbtn" data-x>✕</button></div>
+    <input class="titlein" id="fTitle" value="${esc(n.title||"")}" placeholder="${n.type==="password"?L("Title (e.g. Gmail – personal)"):(n.type==="kept"||n.type==="doc")?L("Title (optional)"):L("Title")}">
     ${fields}
-    <label class="f">Tags</label><input class="in" id="fTags" value="${esc((n.tags||[]).join(", "))}" placeholder="work, family, bank">
-    <label class="f">Color</label><div class="swatches" id="eSw">${colorSw}</div>
-    ${n.type==="note"||n.type==="idea"?`<div class="toggle"><span>🔒 Lock this note<small>Encrypt with your vault PIN</small></span><button class="switch ${n.locked?"on":""}" id="eLock" type="button"></button></div>`:""}
-    ${n.type==="reminder"&&!isNew?`<div class="toggle"><span>✓ Mark as done<small>${n.repeat&&n.repeat!=="none"?"Repeating: moves to next date":"Hides from due list"}</small></span><button class="switch ${n.done?"on":""}" id="eDone" type="button"></button></div>`:""}
-    ${n.type==="reminder"&&NATIVE?`<p style="font-size:12.5px;color:var(--muted)">${tx("🔔 ur phone will ping u at this time","🔔 You’ll get a notification on this phone at this time.")}</p>`:""}${n.type==="reminder"&&!NATIVE?`<p style="font-size:12.5px;color:var(--muted)">Want a phone alert? <a id="gcal" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Add to Google Calendar ↗</a></p>`:""}
-    <div style="font-size:11.5px;color:var(--muted);margin-top:10px">${isNew?"":"Edited "+new Date(n.updated).toLocaleString()}</div>
+    <label class="f">${L("Tags")}</label><input class="in" id="fTags" value="${esc((n.tags||[]).join(", "))}" placeholder="${L("work, family, bank")}">
+    <label class="f">${L("Color")}</label><div class="swatches" id="eSw">${colorSw}</div>
+    ${n.type==="note"||n.type==="idea"?`<div class="toggle"><span>🔒 ${L("Lock this note")}<small>${L("Encrypt with your vault PIN")}</small></span><button class="switch ${n.locked?"on":""}" id="eLock" type="button"></button></div>`:""}
+    ${n.type==="reminder"&&!isNew?`<div class="toggle"><span>✓ ${L("Mark as done")}<small>${n.repeat&&n.repeat!=="none"?L("Repeating: moves to next date"):L("Hides from due list")}</small></span><button class="switch ${n.done?"on":""}" id="eDone" type="button"></button></div>`:""}
+    ${n.type==="reminder"&&NATIVE?`<p style="font-size:12.5px;color:var(--muted)">${tx("🔔 ur phone will ping u at this time","🔔 You’ll get a notification on this phone at this time.")}</p>`:""}${n.type==="reminder"&&!NATIVE?`<p style="font-size:12.5px;color:var(--muted)">${L("Want a phone alert?")} <a id="gcal" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">${L("Add to Google Calendar ↗")}</a></p>`:""}
+    <div style="font-size:11.5px;color:var(--muted);margin-top:10px">${isNew?"":L("Edited {d}",{d:new Date(n.updated).toLocaleString(LOCALE())})}</div>
     <div class="footbar"><button class="btn ghost" data-x2>${tx("nvm","Cancel")}</button><button class="btn primary" id="eSave">${tx("save it ✨","Save")}</button></div>`;
   sheet(html,(el,close)=>{
     const g=s=>el.querySelector(s);
-    attachMics(el, ["fTitle","fItem","fLoc","fSite","fBody","fNotes"]);
+    attachMics(el, ["fTitle","fItem","fLoc","fSite","fBody","fNotes","fHolder"]);
     el.closest(".scrim")._onClose=()=>{ if(MIC.target && el.contains(MIC.target.el)) { MIC.target=null; if(S.dict&&S.dict.active()) S.dict.stop().catch(()=>{}); } };
     let dirty=false; el.addEventListener("input",()=>dirty=true);
-    const tryClose=()=>{ if(dirty) confirmBox("Discard changes?","Your edits will be lost.","Discard",close); else close(); };
+    const tryClose=()=>{ if(dirty) confirmBox(L("Discard changes?"),L("Your edits will be lost."),L("Discard"),close); else close(); };
     g("[data-x]").onclick=tryClose; g("[data-x2]").onclick=tryClose;
     g("#ePin").onclick=()=>{n.pinned=!n.pinned; g("#ePin").textContent=n.pinned?"📌":"📍"; dirty=true;};
     g("#eSw").querySelectorAll(".sw").forEach(b=>b.onclick=()=>{n.color=b.dataset.col; g("#eSw").querySelectorAll(".sw").forEach(x=>x.classList.toggle("on",x===b)); g(".sheet")?.style; dirty=true;});
@@ -1068,7 +1170,7 @@ async function editor(orig, isNew){
     // checklist
     let cl=JSON.parse(JSON.stringify(n.checklist||[]));
     const renderCl=()=>{ const box=g("#cl"); if(!box) return;
-      box.innerHTML=cl.map((c,i)=>`<div class="cl-item"><input type="checkbox" data-i="${i}" ${c.d?"checked":""}><input type="text" class="in" data-t="${i}" value="${esc(c.t)}" placeholder="Item"><button class="btn sm" data-del="${i}" type="button">✕</button></div>`).join("");
+      box.innerHTML=cl.map((c,i)=>`<div class="cl-item"><input type="checkbox" data-i="${i}" ${c.d?"checked":""}><input type="text" class="in" data-t="${i}" value="${esc(c.t)}" placeholder="${L("Item")}"><button class="btn sm" data-del="${i}" type="button">✕</button></div>`).join("");
       box.querySelectorAll("[data-i]").forEach(x=>x.onchange=()=>{cl[x.dataset.i].d=x.checked;dirty=true});
       box.querySelectorAll("[data-t]").forEach(x=>{x.oninput=()=>{cl[x.dataset.t].t=x.value}; x.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();cl.splice(+x.dataset.t+1,0,{t:"",d:false});renderCl();box.querySelector(`[data-t="${+x.dataset.t+1}"]`)?.focus();}}});
       box.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{cl.splice(+x.dataset.del,1);renderCl();dirty=true});
@@ -1085,19 +1187,21 @@ async function editor(orig, isNew){
       g("#pwGen").onclick=()=>{ const cs="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*?"; const a=crypto.getRandomValues(new Uint32Array(16));
         pw.value=[...a].map(x=>cs[x%cs.length]).join(""); pw.type="text"; str(); dirty=true; };
     }
-    // photo
-    if(n.type==="kept"){
-      g("#fPhoto").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ n.photo=await compress(f); g("#photoPrev").src=n.photo; g("#photoPrev").classList.remove("hidden"); g("#photoDel").classList.remove("hidden"); dirty=true; }catch{ toast("Couldn’t read that image"); } };
-      g("#photoDel").onclick=()=>{ delete n.photo; g("#photoPrev").classList.add("hidden"); g("#photoDel").classList.add("hidden"); dirty=true; };
-    }
-    if(g("#gcal")) g("#gcal").onclick=()=>{ const v=g("#fDue").value; if(!v){toast("Set a date first");return false;} g("#gcal").href=gcalLink({title:g("#fTitle").value,body:g("#fBody").value,due:v,repeat:g("#fRep").value}); };
+    // photos
+    const phMax = n.type==="doc" ? 85000 : 150000;
+    bindPhotoField(el,"p1",v=>{ photo=v; dirty=true; }, phMax);
+    bindPhotoField(el,"p2",v=>{ photo2=v; dirty=true; }, phMax);
+    if(g("#numCopy")) g("#numCopy").onclick=()=>copy(g("#fNum").value, L("Number copied"));
+    if(g("#gcal")) g("#gcal").onclick=()=>{ const v=g("#fDue").value; if(!v){toast(L("Set a date first"));return false;} g("#gcal").href=gcalLink({title:g("#fTitle").value,body:g("#fBody").value,due:v,repeat:g("#fRep").value}); };
     // more menu
     const current=()=>{
       const v={type:n.type, title:(g("#fTitle")?.value||"").trim()};
       if(n.type==="password"){ v.site=g("#fSite").value.trim(); v.username=g("#fUser").value; v.password=g("#fPw").value; v.url=g("#fUrl").value.trim(); v.notes=g("#fNotes").value; }
-      else if(n.type==="kept"){ v.item=g("#fItem").value.trim(); v.location=g("#fLoc").value.trim(); v.body=g("#fBody").value; v.hasPhoto=!!n.photo; }
+      else if(n.type==="kept"){ v.item=g("#fItem").value.trim(); v.location=g("#fLoc").value.trim(); v.body=g("#fBody").value; }
+      else if(n.type==="doc"){ v.kind=g("#fKind").value; v.number=g("#fNum").value.trim(); v.holder=g("#fHolder").value.trim(); v.issued=g("#fIssued").value; v.expiry=g("#fExp").value; v.notes=g("#fNotes").value; v.photo2=photo2; }
       else { v.body=g("#fBody").value; if(g("#fDue")){ v.due=g("#fDue").value; v.repeat=g("#fRep").value; } v.checklist=cl.filter(c=>c.t.trim()); }
-      v.secret = n.type==="password"||n.type==="personal"||!!n.locked;
+      v.photo = n.type==="password" ? null : photo;
+      v.secret = SECRET_TYPES.has(n.type)||!!n.locked;
       return v;
     };
     g("#eShare").onclick=()=>shareSheet(current());
@@ -1109,22 +1213,28 @@ async function editor(orig, isNew){
       n.tags=g("#fTags").value.split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean);
       if(n.type==="password"){
         n.site=g("#fSite").value.trim();
-        if(!n.title) n.title=n.site||"Password";
+        if(!n.title) n.title=n.site||L("Password");
         n.enc=await enc({username:g("#fUser").value, password:g("#fPw").value, url:g("#fUrl").value.trim(), notes:g("#fNotes").value});
       } else if(n.type==="kept"){
         n.item=g("#fItem").value.trim(); n.location=g("#fLoc").value.trim(); n.body=g("#fBody").value;
-        if(!n.item&&!n.location&&!n.title){toast("Add what & where");return}
+        if(photo) n.photo=photo; else delete n.photo;
+        if(!n.item&&!n.location&&!n.title&&!photo){toast(L("Add what & where"));return}
+      } else if(n.type==="doc"){
+        n.kind=g("#fKind").value; n.expiry=g("#fExp").value||""; n.remind=+g("#fRemind").value;
+        if(!n.title) n.title=docKind(n.kind);
+        n.enc=await enc({number:g("#fNum").value.trim(), holder:g("#fHolder").value.trim(), issued:g("#fIssued").value, notes:g("#fNotes").value, photo, photo2});
+        delete n.photo;
       } else {
         const body=g("#fBody").value;
         if(n.type==="reminder"){ n.due=g("#fDue").value; n.repeat=g("#fRep").value;
           if(g("#eDone")){ const d=g("#eDone").classList.contains("on");
-            if(d && n.repeat!=="none" && n.due){ n.due=nextDue(n.due,n.repeat); n.done=false; toast("Next: "+fmtDue(new Date(n.due))); } else n.done=d; } }
+            if(d && n.repeat!=="none" && n.due){ n.due=nextDue(n.due,n.repeat); n.done=false; toast(L("Next: {d}",{d:fmtDue(new Date(n.due))})); } else n.done=d; } }
         if(n.type==="note"||n.type==="idea") n.checklist=cl.filter(c=>c.t.trim());
         if(n.type==="personal"||n.locked){
           if(!unlocked()){ return askUnlock(()=>g("#eSave").click()); }
-          n.enc=await enc({body}); n.body="";
-        } else { n.body=body; delete n.enc; }
-        if(!n.title && !body.trim() && !(n.checklist||[]).length){ close(); if(!isNew){ toast("Empty note — not saved"); } return; }
+          n.enc=await enc({body, photo}); n.body=""; delete n.photo;
+        } else { n.body=body; delete n.enc; if(photo) n.photo=photo; else delete n.photo; }
+        if(!n.title && !body.trim() && !(n.checklist||[]).length && !photo){ close(); if(!isNew){ toast(L("Empty note — not saved")); } return; }
       }
       S.decCache.delete(n.id);
       saveNote(n); close(); toast(isNew?tx("saved ✨ slay","Saved"):tx("updated 💅","Updated")); if(isNew&&isGZ()) confetti();
@@ -1133,15 +1243,15 @@ async function editor(orig, isNew){
   });
 }
 function moreMenu(n,isNew,closeEditor,shareFn){
-  sheet(`<div class="sheethead"><h2>More</h2><button class="iconbtn" data-x>✕</button></div><div class="menu">
-    ${isNew?"":`<button class="mi" data-a="dup">📄 Duplicate</button>`}
-    ${isNew?"":`<button class="mi" data-a="arch">${n.archived?"📤 Unarchive":"🗄 Archive"}</button>`}
+  sheet(`<div class="sheethead"><h2>${L("More")}</h2><button class="iconbtn" data-x>✕</button></div><div class="menu">
+    ${isNew?"":`<button class="mi" data-a="dup">📄 ${L("Duplicate")}</button>`}
+    ${isNew?"":`<button class="mi" data-a="arch">${n.archived?"📤 "+L("Unarchive"):"🗄 "+L("Archive")}</button>`}
     <button class="mi" data-a="share">📤 ${tx("share","Share")}</button>
-    ${isNew?"":`<button class="mi" data-a="trash" style="color:var(--danger)">🗑 Move to trash</button>`}
-    ${isNew?`<p style="color:var(--muted)">Save the item first to see more options.</p>`:""}</div>`,
+    ${isNew?"":`<button class="mi" data-a="trash" style="color:var(--danger)">🗑 ${L("Move to trash")}</button>`}
+    ${isNew?`<p style="color:var(--muted)">${L("Save the item first to see more options.")}</p>`:""}</div>`,
   (el,close)=>{ el.querySelector("[data-x]").onclick=close; const on=(a,f)=>{const b=el.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>{close();f();};};
-    on("dup",()=>{ const o=S.notes.get(n.id); if(!o) return; const c={...JSON.parse(JSON.stringify(o)), id:uidGen(), title:(o.title||"")+" (copy)", created:Date.now(), pinned:false}; saveNote(c); closeEditor(); toast("Duplicated"); });
-    on("arch",()=>{ const o={...S.notes.get(n.id)}; o.archived=!o.archived; saveNote(o); closeEditor(); toast(o.archived?"Archived":"Unarchived"); });
+    on("dup",()=>{ const o=S.notes.get(n.id); if(!o) return; const c={...JSON.parse(JSON.stringify(o)), id:uidGen(), title:(o.title||"")+" ("+L("copy")+")", created:Date.now(), pinned:false}; saveNote(c); closeEditor(); toast(L("Duplicated")); });
+    on("arch",()=>{ const o={...S.notes.get(n.id)}; o.archived=!o.archived; saveNote(o); closeEditor(); toast(o.archived?L("Archived"):L("Unarchived")); });
     on("share",()=>shareFn&&shareFn());
     on("trash",()=>{ const o={...S.notes.get(n.id), trashed:true, trashedAt:Date.now(), pinned:false}; saveNote(o); closeEditor();
       toast(tx("yeeted to trash 🗑","Moved to trash"),tx("undo","Undo"),()=>{ const r={...S.notes.get(n.id)}; delete r.trashed; delete r.trashedAt; saveNote(r); }); });
@@ -1149,7 +1259,7 @@ function moreMenu(n,isNew,closeEditor,shareFn){
 }
 /* ---------- share ---------- */
 function shareText(v,o){
-  const L=[]; const t=v.title;
+  const Lx=window.__L; const L=[]; const t=v.title;
   if(v.type==="password"){
     L.push("🔐 "+(t||v.site||"Login"));
     if(v.site && t && v.site!==t) L.push("🌐 "+v.site);
@@ -1157,9 +1267,16 @@ function shareText(v,o){
     if(o.user && v.username) L.push("👤 "+v.username);
     if(o.pw && v.password) L.push("🔑 "+v.password);
     if(o.notes && v.notes.trim()) L.push("", v.notes.trim());
+  } else if(v.type==="doc"){
+    L.push("🪪 "+(t||docKind(v.kind)));
+    if(t && t!==docKind(v.kind)) L.push(docKind(v.kind));
+    if(o.num && v.number) L.push("#  "+v.number);
+    if(o.holder && v.holder) L.push("👤 "+v.holder);
+    if(v.expiry){ const d=new Date(v.expiry+"T00:00:00"); if(!isNaN(d)) L.push("📅 "+Lx("Valid till {d}",{d:fmtDate(d)})); }
+    if(o.notes && v.notes && v.notes.trim()) L.push("", v.notes.trim());
   } else if(v.type==="kept"){
     if(t) L.push("📍 "+t);
-    L.push((v.item||tx("the thing","Item"))+" → "+(v.location||"?"));
+    L.push((v.item||Lx("Item"))+" → "+(v.location||"?"));
     if(v.body&&v.body.trim()) L.push("", v.body.trim());
   } else {
     const e={note:"📝",idea:"💡",personal:"🔒",reminder:"⏰"}[v.type]||"📝";
@@ -1172,15 +1289,18 @@ function shareText(v,o){
   return L.join("\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function shareSheet(v){
-  const isPw=v.type==="password";
-  const empty = isPw ? !(v.title||v.site||v.username||v.password) : v.type==="kept" ? !(v.item||v.location||v.title) : !(v.title||(v.body||"").trim()||(v.checklist||[]).length);
+  const isPw=v.type==="password", isDoc=v.type==="doc";
+  const imgs=[v.photo,v.photo2].filter(Boolean);
+  const empty = isPw ? !(v.title||v.site||v.username||v.password) : v.type==="kept" ? !(v.item||v.location||v.title||imgs.length) : isDoc ? false : !(v.title||(v.body||"").trim()||(v.checklist||[]).length||imgs.length);
   if(empty){ toast(tx("nothing to share yet ✍️","Nothing to share yet")); return; }
-  const o={user:true, pw:false, notes:false, footer:ls.get("yaad.shareFooter",true)};
+  const o={user:true, pw:false, notes:false, num:false, holder:true, photo:NATIVE&&imgs.length>0&&!v.secret, footer:ls.get("yaad.shareFooter",true)};
   const sw=(id,on,label,sub)=>`<div class="toggle"><span>${label}${sub?`<small>${sub}</small>`:""}</span><button class="switch ${on?"on":""}" id="${id}" type="button"></button></div>`;
-  const warn = v.secret ? `<div class="banner info" style="margin:0 0 10px;font-size:13px">⚠️<div>${isPw
+  const warn = v.secret ? `<div class="banner info" style="margin:0 0 10px;font-size:13px">⚠️<div>${isDoc
+      ? L("Document details are sensitive. Only share them with people and apps you trust.")
+      : isPw
       ? tx("u’re sharing login details. once sent, they leave yaad’s lock — only send to ppl u trust.","You’re sharing login details. Once sent, they’re no longer protected by Yaad — only share with people you trust.")
       : tx("this one’s private. once sent, it leaves yaad’s lock.","This note is private. Once sent, it’s no longer protected by Yaad.")}</div></div>` : "";
-  const photoNote = v.hasPhoto ? `<p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">${tx("📷 the photo isn’t included — only the text","📷 The photo isn’t included — only the text.")}</p>` : "";
+  const photoNote = (imgs.length && !NATIVE) ? `<p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">${L("📷 Photos can be shared from the Yaad Android app. Here, only the text is shared.")}</p>` : "";
   const nativeBtns = `<button class="btn primary" data-sh="any" style="width:100%">${tx("share via… 📤","Share via…")}</button>
       <div class="shgrid"><button class="btn" data-sh="wa">🟢 WhatsApp</button><button class="btn" data-sh="mail">✉️ ${tx("email","Email")}</button><button class="btn" data-sh="copy">📋 ${tx("copy","Copy")}</button></div>`;
   const webBtns = `<div class="shgrid"><a class="btn shbtn" data-l="wa" target="_blank" rel="noopener">🟢 WhatsApp</a><a class="btn shbtn" data-l="tg" target="_blank" rel="noopener">✈️ Telegram</a>
@@ -1188,6 +1308,8 @@ function shareSheet(v){
       <p style="font-size:12px;color:var(--muted);margin:8px 0 0">${tx("if a button doesn’t open the app, hit copy & paste it anywhere 👍","If a button doesn’t open an app, use Copy and paste the text anywhere.")}</p>`;
   sheet(`<div class="sheethead"><h2>${tx("share it 📤","Share")}</h2><button class="iconbtn" data-x>✕</button></div>
     ${warn}
+    ${isDoc?sw("oNum",o.num,L("Include document number"),L("Off by default for safety"))+sw("oHolder",o.holder,L("Include name"))+(v.notes&&v.notes.trim()?sw("oNotes",o.notes,L("Include notes")):""):""}
+    ${NATIVE&&imgs.length?sw("oPhoto",o.photo,imgs.length>1?L("Include photos ({n})",{n:imgs.length}):L("Include photo"),v.secret?L("Off by default for safety"):""):""}
     ${isPw?sw("oUser",o.user,tx("include username","Include username"))+sw("oPw",o.pw,tx("include password","Include password"),tx("off by default, for safety","Off by default for safety"))+(v.notes&&v.notes.trim()?sw("oNotes",o.notes,tx("include notes","Include notes")):""):""}
     <label class="f">${tx("preview — edit before sending","Preview — you can edit before sending")}</label>
     <textarea class="in" id="shTxt" style="min-height:160px"></textarea>
@@ -1197,7 +1319,7 @@ function shareSheet(v){
   (el,close)=>{
     el.querySelector("[data-x]").onclick=close;
     const ta=el.querySelector("#shTxt"); let edited=false;
-    const subject=()=> (v.title||v.site||v.item||TYPES[v.type].n);
+    const subject=()=> (v.title||v.site||v.item||TN(v.type));
     const refreshLinks=()=>{ const t=ta.value, e=encodeURIComponent;
       el.querySelectorAll("[data-l]").forEach(a=>{ const k=a.dataset.l;
         a.href = k==="wa" ? "https://wa.me/?text="+e(t) : k==="tg" ? "https://t.me/share/url?url="+e(" ")+"&text="+e(t) : "mailto:?subject="+e(subject())+"&body="+e(t); }); };
@@ -1206,13 +1328,15 @@ function shareSheet(v){
     const bindSw=(id,key,after)=>{ const b=el.querySelector("#"+id); if(!b) return; b.onclick=()=>{
       const apply=()=>{ o[key]=!o[key]; b.classList.toggle("on",o[key]); if(after) after(); rebuild(); };
       if(edited) confirmBox(tx("redo the preview?","Rebuild the preview?"),tx("ur edits to the text will be replaced","Your edits to the text will be replaced."),tx("ok","OK"),apply); else apply(); }; };
-    bindSw("oUser","user"); bindSw("oPw","pw"); bindSw("oNotes","notes"); bindSw("oFoot","footer",()=>ls.set("yaad.shareFooter",o.footer));
+    bindSw("oUser","user"); bindSw("oPw","pw"); bindSw("oNotes","notes"); bindSw("oNum","num"); bindSw("oHolder","holder"); bindSw("oPhoto","photo"); bindSw("oFoot","footer",()=>ls.set("yaad.shareFooter",o.footer));
     el.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{
       const t=ta.value.trim(); if(!t){ toast(tx("nothing to share","Nothing to share")); return; }
       const k=b.dataset.sh;
       if(k==="copy"){ copy(t, tx("copied 📋 paste it anywhere","Copied — paste it anywhere")); return; }
       try{
-        if(k==="wa") YaadNative.share(subject(), t, "com.whatsapp");
+        const withImg = o.photo && imgs.length && YaadNative.shareImages;
+        if(withImg) YaadNative.shareImages(subject(), t, JSON.stringify(imgs), k==="wa"?"com.whatsapp":"");
+        else if(k==="wa") YaadNative.share(subject(), t, "com.whatsapp");
         else if(k==="mail") YaadNative.email(subject(), t);
         else YaadNative.share(subject(), t, "");
         close();
@@ -1221,48 +1345,50 @@ function shareSheet(v){
     rebuild();
   });
 }
-function compress(file){
-  return new Promise((res,rej)=>{ const img=new Image(); const url=URL.createObjectURL(file);
-    img.onload=()=>{ let max=900, q=.7, out;
-      for(let i=0;i<6;i++){ const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=img.width*s; c.height=img.height*s;
-        c.getContext("2d").drawImage(img,0,0,c.width,c.height); out=c.toDataURL("image/jpeg",q); if(out.length<150000) break; max*=.8; q-=.08; }
-      URL.revokeObjectURL(url); res(out); };
+function compress(file, maxLen=150000){
+  return new Promise((res,rej)=>{ const img=new Image(); const isStr=typeof file==="string"; const url=isStr?file:URL.createObjectURL(file);
+    img.onload=()=>{ let max=1100, q=.75, out;
+      for(let i=0;i<8;i++){ const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+        const cx=c.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,c.width,c.height); cx.drawImage(img,0,0,c.width,c.height); out=c.toDataURL("image/jpeg",q); if(out.length<maxLen) break; max*=.82; q=Math.max(.45,q-.07); }
+      if(!isStr) URL.revokeObjectURL(url); res(out); };
     img.onerror=rej; img.src=url; });
 }
 
 /* ---------- main menu: backup, import, archive, trash ---------- */
 $("#menuBtn").onclick=()=>{
   const c=counts();
-  sheet(`<div class="sheethead"><h2>${tx("the menu ☰","Menu")}</h2><button class="iconbtn" data-x>✕</button></div><div class="stylepick"><button class="stylecard genz ${isGZ()?"on":""}" data-style="genz"><div class="pv"></div><b>Gen-Z</b><small>bold, loud, fun</small></button>
-      <button class="stylecard classic ${isGZ()?"":"on"}" data-style="classic"><div class="pv"></div><b>Classic</b><small>clean & calm</small></button></div>
+  sheet(`<div class="sheethead"><h2>${tx("the menu ☰","Menu")}</h2><button class="iconbtn" data-x>✕</button></div><div class="stylepick"><button class="stylecard genz ${isGZ()?"on":""}" data-style="genz"><div class="pv"></div><b>Gen-Z</b><small>${L("bold, loud, fun")}</small></button>
+      <button class="stylecard classic ${isGZ()?"":"on"}" data-style="classic"><div class="pv"></div><b>${L("Classic")}</b><small>${L("clean & calm")}</small></button></div>
     <div class="segs"><button class="btn sm ${LAYOUT==="cards"?"on":""}" data-lay="cards">▦ ${tx("cards","Cards")}</button><button class="btn sm ${LAYOUT==="list"?"on":""}" data-lay="list">▤ ${tx("list","List")}</button>
       <button class="btn sm ${document.documentElement.dataset.theme==="dark"?"":"on"}" data-th="light">☀️</button><button class="btn sm ${document.documentElement.dataset.theme==="dark"?"on":""}" data-th="dark">🌙</button></div>
+    <div class="segs">${[["en","English"],["hi","हिंदी"],["gu","ગુજરાતી"]].map(([k,l])=>`<button class="btn sm ${LANG===k?"on":""}" data-lang="${k}">${l}</button>`).join("")}</div>
     <div class="menu">
-    <button class="mi" data-a="archive">🗄 Archive <span class="n" style="color:var(--muted)">(${c.archive})</span></button>
-    <button class="mi" data-a="trash">🗑 Trash <span style="color:var(--muted)">(${c.trash})</span></button>
-    <button class="mi" data-a="export">⬇️ <span>Backup all notes<small>Download a .json file (secrets stay encrypted)</small></span></button>
-    <button class="mi" data-a="copyb">📋 <span>Copy backup text<small>If download isn’t allowed, paste this into a safe place</small></span></button>
-    <label class="mi" style="display:flex;gap:12px;padding:14px 6px;border-bottom:1px solid var(--line);font-weight:600;cursor:pointer">⬆️ <span>Restore from backup<small style="display:block;font-weight:400;color:var(--muted);font-size:12px">Merges a backup file into your notes</small></span><input type="file" accept=".json,application/json" id="imp" class="hidden"></label>
+    <button class="mi" data-a="archive">🗄 ${L("Archive")} <span class="n" style="color:var(--muted)">(${c.archive})</span></button>
+    <button class="mi" data-a="trash">🗑 ${L("Trash")} <span style="color:var(--muted)">(${c.trash})</span></button>
+    <button class="mi" data-a="export">⬇️ <span>${L("Backup all notes")}<small>${L("Download a .json file (secrets stay encrypted)")}</small></span></button>
+    <button class="mi" data-a="copyb">📋 <span>${L("Copy backup text")}<small>${L("If download isn’t allowed, paste this into a safe place")}</small></span></button>
+    <label class="mi" style="display:flex;gap:12px;padding:14px 6px;border-bottom:1px solid var(--line);font-weight:600;cursor:pointer">⬆️ <span>${L("Restore from backup")}<small style="display:block;font-weight:400;color:var(--muted);font-size:12px">${L("Merges a backup file into your notes")}</small></span><input type="file" accept=".json,application/json" id="imp" class="hidden"></label>
     <button class="mi" data-a="sec">🔐 <span>${tx("login & security","Login & security")}<small>${tx("PIN, pattern, fingerprint, auto-lock","PIN, pattern, fingerprint, auto-lock")}</small></span></button>
     <div style="padding:14px 6px;font-size:12.5px;color:var(--muted);line-height:1.5">
-      <span class="syncdot ${S.mode==="cloud"?"ok":"local"}"></span> ${S.mode==="cloud"?"Synced to your private cloud space — only you can see it.":NATIVE?"Saved privately on this phone. Back up now and then so a lost phone doesn’t mean lost notes.":"Saving on this device only."}<br>
-      Locks after ${AUTOLOCK_MIN} min idle. ${c.all} active items.</div></div>`,
+      <span class="syncdot ${S.mode==="cloud"?"ok":"local"}"></span> ${S.mode==="cloud"?L("Synced to your private cloud space — only you can see it."):NATIVE?L("Saved privately on this phone. Back up now and then so a lost phone doesn’t mean lost notes."):L("Saving on this device only.")}<br>
+      ${L("Locks after {m} min idle. {n} active items.",{m:AUTOLOCK_MIN,n:c.all})}</div></div>`,
   (el,close)=>{ el.querySelector("[data-x]").onclick=close; const on=(a,f)=>{const b=el.querySelector(`[data-a=${a}]`); if(b) b.onclick=()=>{close();f();};};
     el.querySelectorAll("[data-style]").forEach(b=>b.onclick=()=>{ applyStyle(b.dataset.style); el.querySelectorAll("[data-style]").forEach(x=>x.classList.toggle("on",x===b)); el.querySelector("h2").textContent=tx("the menu ☰","Menu"); });
     el.querySelectorAll("[data-lay]").forEach(b=>b.onclick=()=>{ applyLayout(b.dataset.lay); el.querySelectorAll("[data-lay]").forEach(x=>x.classList.toggle("on",x===b)); });
+    el.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{ setLang(b.dataset.lang); close(); toast(L("Language changed")); });
     el.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{ applyTheme(b.dataset.th); el.querySelectorAll("[data-th]").forEach(x=>x.classList.toggle("on",x===b)); });
     on("archive",()=>{S.filter="archive";render()}); on("trash",()=>{S.filter="trash";render()});
-    on("export",doExport); on("copyb",()=>copy(backupJSON(),"Backup copied"));
+    on("export",doExport); on("copyb",()=>copy(backupJSON(),L("Backup copied")));
     on("sec",securityMenu);
-    el.querySelector("#imp").onchange=e=>{ const f=e.target.files[0]; if(!f) return; close(); f.text().then(doImport).catch(()=>toast("Couldn’t read file")); };
+    el.querySelector("#imp").onchange=e=>{ const f=e.target.files[0]; if(!f) return; close(); f.text().then(doImport).catch(()=>toast(L("Couldn’t read file"))); };
   });
 };
 function backupJSON(){ return JSON.stringify({app:"yaad",version:1,exported:new Date().toISOString(),settings:S.settings,notes:[...S.notes.values()]},null,1); }
 async function doExport(){
   let dl=null; try{ dl=await claude.use("downloads"); }catch{}
   const name="yaad-backup-"+new Date().toISOString().slice(0,10)+".json";
-  if(!dl){ copy(backupJSON(),"Download unavailable — backup copied instead"); return; }
-  try{ await dl.save({filename:name, data:backupJSON()}); toast("Backup saved"); }catch{ toast("Download cancelled"); }
+  if(!dl){ copy(backupJSON(),L("Download unavailable — backup copied instead")); return; }
+  try{ await dl.save({filename:name, data:backupJSON()}); toast(L("Backup saved")); }catch{ toast(L("Download cancelled")); }
 }
 function askBackupPin(vault){
   return new Promise(resolve=>{
@@ -1284,11 +1410,11 @@ function askBackupPin(vault){
   });
 }
 async function doImport(text){
-  let data; try{ data=JSON.parse(text); }catch{ toast("Not a valid backup"); return; }
-  if(data.app!=="yaad"||!Array.isArray(data.notes)){ toast("Not a Yaad backup"); return; }
+  let data; try{ data=JSON.parse(text); }catch{ toast(L("Not a valid backup")); return; }
+  if(data.app!=="yaad"||!Array.isArray(data.notes)){ toast(L("Not a Yaad backup")); return; }
   const encNotes=data.notes.filter(n=>n.enc);
   if(encNotes.length && data.settings?.vault && data.settings.vault.salt!==S.settings?.vault?.salt){
-    if(!vaultReady()){ await saveSettings({...(S.settings||{}), vault:{salt:data.settings.vault.salt, check:data.settings.vault.check, len:data.settings.vault.len}}); toast("Vault restored — unlock with your old PIN"); }
+    if(!vaultReady()){ await saveSettings({...(S.settings||{}), vault:{salt:data.settings.vault.salt, check:data.settings.vault.check, len:data.settings.vault.len}}); toast(L("Vault restored — unlock with your old PIN")); }
     else {
       const oldKey = await askBackupPin(data.settings.vault);
       if(!oldKey){ toast(tx("skipped the locked items from the backup","Locked items from the backup were skipped")); data.notes=data.notes.filter(n=>!n.enc); }
@@ -1299,16 +1425,61 @@ async function doImport(text){
     }
   }
   let added=0; for(const n of data.notes){ if(!n.id) continue; const ex=S.notes.get(n.id); if(!ex||(n.updated||0)>(ex.updated||0)){ persist(n.id,n); added++; } }
-  updateLockBtn(); render(); toast(`Restored ${added} item${added===1?"":"s"}`);
+  updateLockBtn(); render(); toast(added===1?L("Restored 1 item"):L("Restored {n} items",{n:added}));
 }
 /* ---------- native app: reminders + back button ---------- */
 let remT=null, notifAsked=false;
-function scheduleReminderSync(){ if(!NATIVE) return; clearTimeout(remT); remT=setTimeout(syncReminders,400); }
+function scheduleReminderSync(){ if(!NATIVE) return; clearTimeout(remT); remT=setTimeout(()=>{ syncReminders(); syncWidget(); },400); }
+/* home screen widget: quick-add labels + pinned notes (never locked ones) */
+let WIDGET_PINS=ls.get("yaad.widgetPins",true);
+function syncWidget(){
+  if(!NATIVE||!YaadNative.updateWidget) return;
+  const pins = WIDGET_PINS ? [...S.notes.values()].filter(n=>n.pinned&&!n.trashed&&!n.archived&&!isSecret(n)).sort((a,b)=>b.updated-a.updated).slice(0,4)
+    .map(n=>({id:n.id, t:(TYPES[n.type]||TYPES.note).e+"  "+String(n.title||(n.type==="kept"?(n.item||"")+" → "+(n.location||""):"")||L("Untitled")).slice(0,80)})) : [];
+  const labels={note:TN("note"), voice:L("Voice"), reminder:TN("reminder"), kept:L("Kept"), pinned:L("Pinned"), empty:L("Pin a note in Yaad to see it here")};
+  try{ YaadNative.updateWidget(JSON.stringify({labels, pins, show:WIDGET_PINS})); }catch{}
+}
+/* privacy shield */
+let SHIELD=ls.get("yaad.shield",true);
+function applyShield(){ if(NATIVE) try{ YaadNative.setSecure(!!SHIELD); }catch{} }
+document.addEventListener("visibilitychange",()=>{ document.body.classList.toggle("shielded", !!SHIELD && document.hidden); });
+/* things shared into Yaad from other apps, and widget taps */
+window.__yaadIncoming=()=>{
+  if(!NATIVE||!YaadNative.takeIncoming) return;
+  let raw=null; try{ raw=YaadNative.takeIncoming(); }catch{} if(!raw) return;
+  let o; try{ o=JSON.parse(raw); }catch{ return; }
+  askUnlock(()=>handleIncoming(o));
+};
+async function handleIncoming(o){
+  if(o.action==="open"){ if(S.notes.get(o.arg)) openNote(o.arg); return; }
+  if(o.action==="new"){
+    if(o.arg==="voice"){ if(S.dict){ dictStart(); S.pendingMic="fBody"; } newNote("note"); }
+    else newNote(o.arg);
+    return;
+  }
+  if(o.action==="share"){
+    const text=(o.text||"").trim(); let title=(o.subject||"").trim(); let body=text;
+    if(!title && text.includes("\n")){ const first=text.split("\n")[0].trim(); if(first.length<=60){ title=first; body=text.slice(text.indexOf("\n")+1).trim(); } }
+    let photo=null; if(o.image){ try{ photo=await compress(o.image); }catch{} }
+    const pre={title:title.slice(0,120), body}; if(photo) pre.photo=photo;
+    newNote("note", pre);
+    toast(L("Shared into Yaad — check it and tap Save"));
+  }
+}
 function syncReminders(){
   if(!NATIVE) return;
   const list=[...S.notes.values()].filter(n=>n.type==="reminder"&&!n.trashed&&!n.archived&&!n.done&&n.due)
-    .map(n=>({id:n.id, at:new Date(n.due).getTime(), title:n.title||"Reminder", body:(n.body||"").slice(0,240), repeat:n.repeat||"none"}))
+    .map(n=>({id:n.id, at:new Date(n.due).getTime(), title:n.title||L("Reminder"), body:isSecret(n)?"":(n.body||"").slice(0,240), repeat:n.repeat||"none"}))
     .filter(r=>!isNaN(r.at));
+  const now=Date.now();
+  for(const n of S.notes.values()){
+    if(n.type!=="doc"||n.trashed||n.archived||!n.expiry||!(n.remind>0)) continue;
+    const exp=new Date(n.expiry+"T10:00:00"); if(isNaN(exp)) continue;
+    const nm=n.title||docKind(n.kind);
+    const pre=new Date(exp.getTime()-n.remind*864e5);
+    if(pre.getTime()>now) list.push({id:n.id+":pre", at:pre.getTime(), title:"🪪 "+nm, body:L("Expires on {d} — time to renew",{d:fmtDate(exp)}), repeat:"none"});
+    if(exp.getTime()>now) list.push({id:n.id+":exp", at:exp.getTime(), title:"🪪 "+nm, body:L("Expires today — renew it"), repeat:"none"});
+  }
   if(list.length && !notifAsked){ notifAsked=true; try{ YaadNative.ensureNotifications(); }catch{} }
   try{ YaadNative.syncReminders(JSON.stringify(list)); }catch{}
 }
@@ -1324,7 +1495,7 @@ window.__yaadBack=()=>{
   if(S.filter!=="all"||S.color){ S.filter="all"; S.color=null; render(); return true; }
   return false;
 };
-if(NATIVE) setTimeout(syncReminders,1500);
+if(NATIVE){ setTimeout(()=>{ syncReminders(); syncWidget(); },1500); applyShield(); setTimeout(()=>window.__yaadIncoming(),700); }
 
 /* auto-purge old trash (30 days) */
 function purgeTrash(){ const cut=Date.now()-30*864e5; for(const n of S.notes.values()) if(n.trashed&&n.trashedAt&&n.trashedAt<cut) persist(n.id,null); }
@@ -1333,7 +1504,7 @@ setInterval(()=>{ if(!document.querySelector(".scrim")) render(); },60000); // r
 
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const s=[...document.querySelectorAll(".scrim")].pop(); if(s) (s._close?s._close():s.remove()); } if(e.key==="/"&&document.activeElement.tagName!=="INPUT"&&document.activeElement.tagName!=="TEXTAREA"){ e.preventDefault(); qIn.focus(); } });
 
-applyStyle(ls.get("yaad.style","genz")); applyLayout(LAYOUT); S.ready=true;
+document.documentElement.lang=LANG; applyStyle(ls.get("yaad.style","genz")); applyLayout(LAYOUT); S.ready=true;
 updateLockBtn();
 gate();
 boot();

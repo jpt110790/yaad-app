@@ -39,9 +39,20 @@ public class Bridge {
     @JavascriptInterface public void share(String subject, String text, String pkg) { a.share(subject, text, pkg); }
     @JavascriptInterface public void email(String subject, String text) { a.email(subject, text); }
 
+    @JavascriptInterface public void shareImages(String subject, String text, String imagesJson, String pkg) { a.shareImages(subject, text, imagesJson, pkg); }
+
+    /* things shared into Yaad, widget taps */
+    @JavascriptInterface public String takeIncoming() { return a.takeIncoming(); }
+
+    /* privacy shield: no screenshots, hidden in recent apps */
+    @JavascriptInterface public void setSecure(boolean on) { a.setSecure(on); }
+
+    /* home screen widget */
+    @JavascriptInterface public void updateWidget(String json) { YaadWidget.save(a, json); }
+
     /* speech-to-text */
     @JavascriptInterface public boolean speechAvailable() { return a.speechAvailable(); }
-    @JavascriptInterface public void startSpeech() { a.startSpeech(); }
+    @JavascriptInterface public void startSpeech(String lang) { a.startSpeech(lang); }
 
     /* backups */
     @JavascriptInterface public void saveFile(String name, String data, String cbId) { a.saveFile(name, data, cbId); }
