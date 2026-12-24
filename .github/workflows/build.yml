@@ -22,13 +22,31 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk yaad.apk
+      - name: Build app bundle for Google Play
+        env:
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$UPLOAD_KEYSTORE_B64" ]; then
+            echo "$UPLOAD_KEYSTORE_B64" | base64 -d > app/upload.jks
+            ./gradlew bundleRelease -PuseUpload=true --no-daemon --stacktrace
+            echo "Signed with the Play upload key from GitHub secrets"
+          else
+            ./gradlew bundleRelease --no-daemon --stacktrace
+            echo "::warning::UPLOAD_KEYSTORE_B64 secret not set - bundle signed with the sideload key"
+          fi
+          cp app/build/outputs/bundle/release/app-release.aab yaad.aab
       - uses: actions/upload-artifact@v4
         with:
           name: yaad-apk
-          path: yaad.apk
+          path: |
+            yaad.apk
+            yaad.aab
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Yaad build ${{ github.run_number }}
-          files: yaad.apk
+          files: |
+            yaad.apk
+            yaad.aab

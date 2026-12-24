@@ -4,17 +4,24 @@ plugins {
 
 android {
     namespace 'com.yaad.notes'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.yaad.notes"
         minSdk 28
-        targetSdk 34
-        versionCode 3
-        versionName "1.2"
+        targetSdk 36
+        versionCode 4
+        versionName "1.3"
     }
 
     signingConfigs {
+        upload {
+            // Play Store upload key: decoded from the GitHub secret UPLOAD_KEYSTORE_B64 by the build workflow
+            storeFile file("upload.jks")
+            storePassword System.getenv("UPLOAD_KEY_PASSWORD") ?: ""
+            keyAlias "upload"
+            keyPassword System.getenv("UPLOAD_KEY_PASSWORD") ?: ""
+        }
         release {
             storeFile file("yaad-release.jks")
             storePassword "yaadnotes2026"
@@ -26,7 +33,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            signingConfig (project.hasProperty("useUpload") && file("upload.jks").exists()) ? signingConfigs.upload : signingConfigs.release
         }
         debug {
             signingConfig signingConfigs.release

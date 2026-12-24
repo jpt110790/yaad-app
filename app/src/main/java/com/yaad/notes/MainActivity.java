@@ -19,7 +19,12 @@ import android.speech.RecognizerIntent;
 import android.view.View;
 import android.util.Base64;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.app.AlarmManager;
+import android.provider.Settings;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -42,6 +47,7 @@ public class MainActivity extends Activity {
     static final int RC_FILE = 11, RC_SPEECH = 12, RC_SAVE = 13, RC_NOTIF = 14;
 
     WebView web;
+    FrameLayout root;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingSaveData, pendingSaveCb;
     private String pendingIncoming;
@@ -56,7 +62,21 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#FFF8EC"));
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#FFF8EC"));
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        if (Build.VERSION.SDK_INT >= 30) {
+            // Draw edge-to-edge (required on Android 15+) and keep the page clear of the status bar,
+            // navigation bar, camera cut-out and keyboard.
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                return WindowInsets.CONSUMED;
+            });
+        }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -353,6 +373,23 @@ public class MainActivity extends Activity {
         });
     }
 
+    boolean exactAlarmsAllowed() {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        AlarmManager am = getSystemService(AlarmManager.class);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
+    void requestExactAlarms() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+            }
+        });
+    }
+
     void ensureNotifications() {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -365,14 +402,25 @@ public class MainActivity extends Activity {
             try {
                 int c = Color.parseColor(color);
                 Window w = getWindow();
-                w.setStatusBarColor(c);
-                w.setNavigationBarColor(c);
                 web.setBackgroundColor(c);
-                View d = w.getDecorView();
-                int flags = d.getSystemUiVisibility();
-                if (darkIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                else flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-                d.setSystemUiVisibility(flags);
+                root.setBackgroundColor(c);
+                if (Build.VERSION.SDK_INT < 35) {
+                    w.setStatusBarColor(c);
+                    w.setNavigationBarColor(c);
+                }
+                if (Build.VERSION.SDK_INT >= 30) {
+                    WindowInsetsController ic = w.getInsetsController();
+                    if (ic != null) {
+                        int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                        ic.setSystemBarsAppearance(darkIcons ? mask : 0, mask);
+                    }
+                } else {
+                    View d = w.getDecorView();
+                    int flags = d.getSystemUiVisibility();
+                    if (darkIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    else flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    d.setSystemUiVisibility(flags);
+                }
             } catch (Exception ignored) { }
         });
     }

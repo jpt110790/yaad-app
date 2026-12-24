@@ -59,6 +59,8 @@ public class Bridge {
 
     /* reminders → real notifications */
     @JavascriptInterface public void ensureNotifications() { a.ensureNotifications(); }
+    @JavascriptInterface public boolean exactAlarmsAllowed() { return a.exactAlarmsAllowed(); }
+    @JavascriptInterface public void requestExactAlarms() { a.requestExactAlarms(); }
     @JavascriptInterface public void syncReminders(String json) { Reminders.sync(a, json); }
 
     /* fingerprint (Android Keystore + BiometricPrompt) */
