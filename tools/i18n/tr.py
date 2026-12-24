@@ -20,6 +20,12 @@ T = [
 ('<div class="h">Trash is empty</div>', '<div class="h">ट्रैश खाली है</div>', '<div class="h">ટ્રેશ ખાલી છે</div>'),
 ("Aadhaar card", "आधार कार्ड", "આધાર કાર્ડ"),
 ("Add", "जोड़ें", "ઉમેરો"),
+("Saved items", "सेव की गई चीज़ें", "સેવ કરેલી વસ્તુઓ"),
+("Open", "खोलें", "ખોલો"),
+("More photos", "और फ़ोटो", "વધુ ફોટા"),
+("From {app}", "{app} से", "{app} માંથી"),
+("Saved from {app} — check it and tap Save", "{app} से आया — देखें और सेव दबाएँ", "{app} માંથી આવ્યું — જુઓ અને સેવ દબાવો"),
+
 ("Add item", "आइटम जोड़ें", "આઇટમ ઉમેરો"),
 ("Add photo", "फ़ोटो जोड़ें", "ફોટો ઉમેરો"),
 ("Add to Google Calendar ↗", "Google Calendar में जोड़ें ↗", "Google Calendar માં ઉમેરો ↗"),

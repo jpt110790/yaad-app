@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
                 o.put("action", act);
                 String arg = i.getStringExtra("yaad_arg");
                 if (arg != null) o.put("arg", arg);
-            } else if (Intent.ACTION_SEND.equals(i.getAction())) {
+            } else if (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) {
                 o.put("action", "share");
                 CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
                 String sub = i.getStringExtra(Intent.EXTRA_SUBJECT);
@@ -157,11 +157,29 @@ public class MainActivity extends Activity {
                 if (sub != null) o.put("subject", sub);
                 String type = i.getType();
                 if (type != null && type.startsWith("image/")) {
-                    Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
-                    if (u != null) {
-                        String img = loadImage(u);
-                        if (img != null) o.put("image", img);
+                    ArrayList<Uri> uris = new ArrayList<>();
+                    if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) {
+                        ArrayList<Uri> list = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                        if (list != null) uris.addAll(list);
+                    } else {
+                        Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+                        if (u != null) uris.add(u);
                     }
+                    JSONArray imgs = new JSONArray();
+                    for (int k = 0; k < uris.size() && imgs.length() < 6; k++) {
+                        String img = loadImage(uris.get(k));
+                        if (img != null) imgs.put(img);
+                    }
+                    if (imgs.length() > 0) {
+                        o.put("image", imgs.getString(0));
+                        o.put("images", imgs);
+                    }
+                }
+                // Which app the share came from (e.g. com.whatsapp), when Android tells us.
+                Uri ref = getReferrer();
+                if (ref != null && "android-app".equals(ref.getScheme()) && ref.getHost() != null
+                        && !ref.getHost().equals(getPackageName())) {
+                    o.put("from", ref.getHost());
                 }
             } else {
                 return;
